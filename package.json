@@ -16,7 +16,7 @@
     "mcp:setup": "node scripts/setup-mcp.ts",
     "mcp:smoke": "node scripts/mcp-smoke.ts",
     "approvals": "node scripts/approvals.ts",
-    "test": "node --test --test-concurrency=1 --test-timeout=300000 test/",
+    "test": "node --test --test-concurrency=1 --test-timeout=300000 \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "benchmark": "node scripts/benchmark.ts",
     "validate:infra": "node scripts/validate-infra.ts",
