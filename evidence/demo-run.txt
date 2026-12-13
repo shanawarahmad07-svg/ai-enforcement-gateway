@@ -1,0 +1,11 @@
+
+> ai-enforcement-gateway@0.5.0 demo
+> node scripts/demo.ts
+
+PHASE 3 ENFORCEMENT EVIDENCE
+1. Prohibited send  -> HTTP 403 BLOCK (TASK_DRAFT_ONLY); Gmail authorized sends = 0
+2. Allowed send     -> HTTP 200 ALLOW/EXECUTED; Gmail authorized sends = 1
+3. Idempotent replay-> HTTP 200 replay=true; Gmail authorized sends = 1
+4. Direct bypass    -> HTTP 401; Gmail authorized sends = 1
+5. Audit chain      -> ok=true checked=4
+6. Evidence file    -> evidence/phase3-evidence.json

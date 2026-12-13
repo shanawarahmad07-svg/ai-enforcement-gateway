@@ -1,0 +1,11 @@
+node_modules/
+.data/
+config/public-keys.json
+config/agents.json
+evidence/*.local.json
+*.log
+.env
+.dev-secrets/
+infra/.env
+infra/pki/
+infra/.local/

@@ -1,0 +1,63 @@
+
+> ai-enforcement-gateway@0.4.0 test
+> node --test --test-concurrency=1 --test-timeout=300000 test/
+
+✔ audit hash chain verifies legitimate history and detects a modified event (24333.3087ms)
+✔ audit hash chain detects a removed event (20965.4709ms)
+✔ TEST 1: a draft-only signed permission cannot send email and the Gmail mock receives zero calls (12918.1567ms)
+✔ positive control: an allowed signed permission is authorized and executed exactly once (119.8861ms)
+✔ expiry, revocation, tenant, agent and task binding are enforced before policy evaluation (153.4854ms)
+✔ unregistered tools are refused and audited without downstream execution (37.2998ms)
+✔ an agent cannot grant itself permission through the request body (48.1713ms)
+✔ malformed email input is rejected before downstream execution (97.4338ms)
+✔ authorization is not execution: an ambiguous provider failure yields ALLOW + UNKNOWN, never EXECUTED (12547.1952ms)
+✔ an uncertain operation is replayed from the ledger, not sent again (24.2051ms)
+✔ authentication failures are rejected and audited with zero downstream calls (14554.2821ms)
+✔ transport-level rejections fail closed (68.4221ms)
+✔ bypass attempt: direct downstream calls without the gateway credential are rejected (13.687ms)
+✔ gateway downtime does not create a silent bypass in the protected path (469.0967ms)
+✔ FAIL CLOSED: if audit storage is unavailable, an ALLOW decision cannot execute (1855.1903ms)
+✔ a permission-store outage fails closed and is audited, with zero downstream calls (8.5864ms)
+✔ an operation-ledger outage fails closed and is audited, with zero downstream calls (9.6684ms)
+✔ signed permissions reject tampering, unknown keys and permission-id conflicts (13563.459ms)
+✔ an Idempotency-Key is replayed exactly once and cannot be reused for different content (185.3989ms)
+✔ a permission usage limit is enforced atomically (110.2689ms)
+✔ coverage reporting states protected, unprotected and unknown paths honestly (8.5105ms)
+✔ MCP tools/call goes through the same deterministic enforcement path (140.1225ms)
+✔ MCP requires authentication and rejects malformed JSON-RPC (32.4929ms)
+✔ cross-agent credentials cannot use another agent permission, and revocation is immediate (12849.5058ms)
+✔ expired agent credentials are rejected (1630.6266ms)
+✔ signed requests reject invalid signatures and stale timestamps (131.3501ms)
+✔ signed requests are single-use and replay is rejected by nonce (350.8809ms)
+✔ administrator credentials are scoped and unauthenticated access is rejected (91.9375ms)
+✔ repeated administrator authentication failures are rate limited (75.5857ms)
+✔ credential material is never returned by listings, audit events, or logs (116.6678ms)
+✔ issuer key rotation retains permissions signed by a retired key (262.5884ms)
+✔ revoked issuer keys reject permissions that were signed before revocation (140.2482ms)
+✔ expired issuer keys reject permissions at use time (3577.9136ms)
+✔ concurrent key registration and rotation remains consistent (5847.6688ms)
+✔ issuer key expiry and revocation are enforced by the store clock (2767.2711ms)
+✔ the production profile rejects insecure configuration and accepts a complete one (11621.8917ms)
+✔ the HTTP secrets-provider contract loads required secrets without exposing their values (118.0334ms)
+✔ bearer-carrying service endpoints reject cleartext to non-private hosts (2.6406ms)
+✔ a rotating pepper verifies with the previous value and rehashes on success (86.3414ms)
+✔ administrator credentials also rotate peppers and expose their organization scope (28.4559ms)
+✔ the database rate limiter shares one window across replicas (33.533ms)
+✔ the administrator audit chain is tamper-evident (50.7599ms)
+✔ retention removes derived records but never audit history (60.9558ms)
+✔ IPv6 exact addresses and CIDR ranges are enforced alongside IPv4 (11.9704ms)
+✔ a modified migration aborts startup instead of drifting (9421.4769ms)
+✔ the remote signer interface produces verifiable signatures without local key material (31.0332ms)
+✔ external audit export signs its payload and advances an idempotent checkpoint (48.8196ms)
+✔ the TLS listener accepts a trusted client certificate and rejects a missing one when mTLS is required (789.7563ms)
+✔ a tenant-scoped administrator is confined to its organization and cannot use global privileges (12948.7784ms)
+✔ administrator mutations are recorded in a verifiable audit chain (12912.3726ms)
+✔ an ambiguous provider outcome is reconciled by lookup without sending twice (13558.6888ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 252023.1355

@@ -1,0 +1,12 @@
+✔ healthz reports the current phase (20655.6954ms)
+✔ a valid W3C trace context is continued and echoed (16.8996ms)
+✔ metrics are authenticated, scoped and expose request and decision counters (347.3828ms)
+✔ an enforcement audit event carries the trace id and a policy version (57.0473ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30214.1356

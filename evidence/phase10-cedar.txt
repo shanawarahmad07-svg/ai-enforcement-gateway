@@ -1,0 +1,16 @@
+✔ the policy is evaluated by the official Cedar engine (18842.6733ms)
+✔ send_allowed is permitted by Cedar and draft_only is denied by default (49.8102ms)
+✔ Cedar deny-by-default holds when no permit matches (14.8031ms)
+✔ a policy that does not validate against the schema is rejected at startup (33.9953ms)
+✔ policy version is content-addressed and changes with the policy (16.7912ms)
+✔ the simulation API evaluates a case set with real Cedar decisions (8.6348ms)
+✔ the active Cedar policy is exposed to scoped administrators only (97.1769ms)
+✔ an enforcement decision records the Cedar policy id and content version (162.2086ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28605.0585

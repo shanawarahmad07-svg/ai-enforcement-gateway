@@ -1,0 +1,18 @@
+✔ the tool manifest validates descriptors and denies unregistered tools by default (25474.2141ms)
+✔ the SDK refuses a plaintext non-loopback base URL (3.6953ms)
+✔ the SDK fails closed when the gateway is unreachable (348.7792ms)
+✔ the SDK never upgrades an inconsistent or error-status ALLOW response (115.2734ms)
+✔ SDK invoke executes an allowed tool once and reports a replay without re-executing (263.6917ms)
+✔ SDK invoke denies a blocked permission and an unregistered tool without executing (70.2061ms)
+✔ never runs the local executor after BLOCK or a gateway-executed ALLOW (116.5685ms)
+✔ an authorize-only ALLOW runs the local executor; FAILED and UNKNOWN never do (1.0793ms)
+✔ LangGraph-shaped node uses the same decision contract (124.5227ms)
+✔ HTTP and MCP adapters produce the same decision for the same manifest entry (147.4583ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35735.9694

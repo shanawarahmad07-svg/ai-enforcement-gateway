@@ -1,0 +1,26 @@
+[
+  {
+    "integration_id": "gmail_mock_via_gateway",
+    "tool": "send_email",
+    "mode": "gateway_managed_credentials",
+    "coverage": "PROTECTED",
+    "evidence": "Phase 1/2 tests show the Gmail mock accepts sends only with the gateway-held credential, blocked actions produce zero authorized sends, and both HTTP and MCP tool calls share the same signed-permission and idempotency path.",
+    "protected_operations": ["send_email"]
+  },
+  {
+    "integration_id": "direct_gmail_api_with_agent_key",
+    "tool": "send_email",
+    "mode": "agent_held_credentials",
+    "coverage": "UNPROTECTED",
+    "evidence": "An agent configured with its own Gmail API credential can call Gmail directly; the gateway cannot block that path.",
+    "protected_operations": []
+  },
+  {
+    "integration_id": "unregistered_http_tools",
+    "tool": "*",
+    "mode": "not_intercepted",
+    "coverage": "UNKNOWN",
+    "evidence": "Only send_email is registered. Other tools are not evaluated by this gateway and must not be represented as protected.",
+    "protected_operations": []
+  }
+]

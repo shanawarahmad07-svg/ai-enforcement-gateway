@@ -1,0 +1,13 @@
+✔ malformed and hostile request bodies are rejected without a 5xx (27621.7887ms)
+✔ unknown methods, paths and MCP methods cannot reach execution (75.3587ms)
+✔ a permission cannot be used across agents, orgs, revocation or expiry (201.7145ms)
+✔ idempotency-key reuse with a different body is refused, not executed twice (179.3728ms)
+✔ Cedar denies lookalike and injected permission values (38.0902ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37921.9322

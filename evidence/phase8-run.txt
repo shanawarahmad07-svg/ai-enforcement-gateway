@@ -1,0 +1,15 @@
+✔ a supervised task records the objective and its activity (56317.7339ms)
+✔ max_tool_calls stops further actions without contacting the provider (316.4555ms)
+✔ identical calls are blocked once the repetition threshold is reached (289.3326ms)
+✔ approval is required, visible, and resumes after a human approval (566.656ms)
+✔ a rejected approval blocks the exact action without executing (223.1462ms)
+✔ a completed task refuses further actions (169.2328ms)
+✔ REQUIRE_SUPERVISED_TASK fails closed for tasks with no record (37605.6034ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107758.9561

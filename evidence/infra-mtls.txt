@@ -1,0 +1,14 @@
+AI Enforcement Gateway infrastructure validation — mtls
+generated: 2026-12-13T13:30:21.984Z
+node: v26.14.0 platform: win32 x64
+host: DESKTOP-UN2OR91
+
+PASS  a real CA issued a server, client and rogue-client certificate  C:\Users\Ascc\ai-enforcement-gateway\infra\pki
+PASS  the TLS configuration is parsed                                 mTLS required
+PASS  a client certificate from the trusted CA is accepted            HTTP 200
+PASS  a client with no certificate is rejected before the handler     C0370000:error:0A00045C:SSL routines:ssl3_read_bytes:tlsv13 alert certificate required:openssl\ssl\record\rec_layer_s3.c:918:SSL alert number 116
+PASS  a certificate from another CA is rejected                       socket hang up
+PASS  proxy termination is only believed from configured CIDRs        172.16.0.0/12,127.0.0.1/32
+SKIP  proxy termination end to end                                    PROXY_URL not set; start the compose `proxy` profile
+
+summary: 6 passed, 0 failed, 1 skipped

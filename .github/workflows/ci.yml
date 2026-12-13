@@ -1,0 +1,137 @@
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: typecheck + tests (node 24, ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-ubuntu
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  typecheck-windows:
+    name: typecheck (node 24, windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+
+  # The one blocked item a free CI runner can close without any account: real
+  # server PostgreSQL, migrations through the pg adapter, a non-superuser role
+  # and enforced row-level security. Nothing is mocked except the row contents.
+  postgres-rls:
+    name: server PostgreSQL + RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-postgres-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PG_ADMIN_URL: postgres://postgres:ci-postgres-password@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/validate-infra.ts pg
+      - name: Show result
+        if: always()
+        run: cat evidence/infra-pg.txt
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-infra-pg
+          path: evidence/infra-pg.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+  # Sidecars that need no external account: secrets broker, HTTP signer, audit
+  # receiver and the mTLS listener are all exercised locally.
+  infra-local:
+    name: sidecars + mTLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/validate-infra.ts secrets
+      - run: node scripts/validate-infra.ts signer
+      - run: node scripts/validate-infra.ts audit-export
+      - run: node scripts/validate-infra.ts mtls
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-infra-local
+          path: evidence/infra-*.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+  fuzz-smoke:
+    name: parser fuzz (smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/fuzz-parsers.ts 5000 "$GITHUB_RUN_ID"
+      - name: Upload a failing corpus
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-failure
+          path: evidence/fuzz-failure.json
+          if-no-files-found: warn

@@ -1,0 +1,12 @@
+# Enforcement-path microbenchmark
+
+Generated: 2026-12-11T10:24:15.043Z
+Platform: win32 x64, Node v26.14.0
+Workload: CPU-bound enforcement path only; excludes PostgreSQL/PGlite, HTTP sockets and the Gmail mock.
+
+| Operation | Iterations | Mean µs | p50 µs | p95 µs | p99 µs | Max µs | ops/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| cedar_evaluation | 10000 | 321.775 | 173.4 | 683.9 | 3823.2 | 53027 | 3107.8 |
+| audit_hash | 10000 | 15.325 | 7.7 | 14.9 | 75 | 5818.4 | 65254.3 |
+| decision_sign_and_verify | 2000 | 694.175 | 486.9 | 1424.8 | 4139.4 | 30635.9 | 1440.6 |
+| permission_signature_verify | 2000 | 475.534 | 313.6 | 991.8 | 3790.5 | 18956.4 | 2102.9 |

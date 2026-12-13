@@ -1,0 +1,7 @@
+AI Enforcement Gateway type check
+generated: 2026-12-13T14:53:31.1329038+01:00
+node: v26.14.0
+command: npx tsc --noEmit
+
+no diagnostics
+exit: 0

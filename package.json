@@ -1,0 +1,43 @@
+{
+  "name": "ai-enforcement-gateway",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 10 of the AI Enforcement Gateway: real Cedar policy evaluation with signed decisions and explicit retry guidance, on top of the Phase 9 operator console, approval lifecycle and Phase 8 supervision, plus scoped identities, signed requests and permissions, idempotency, hash-chained audit and production hardening.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "gateway": "node src/server.ts",
+    "gmail-mock": "node src/gmailMock.ts",
+    "issuer": "node src/issuerServer.ts",
+    "mcp:bridge": "node src/mcp/stdio.ts",
+    "mcp:grant": "node scripts/mcp-grant.ts",
+    "mcp:setup": "node scripts/setup-mcp.ts",
+    "mcp:smoke": "node scripts/mcp-smoke.ts",
+    "approvals": "node scripts/approvals.ts",
+    "test": "node --test --test-concurrency=1 --test-timeout=300000 test/",
+    "typecheck": "tsc --noEmit",
+    "benchmark": "node scripts/benchmark.ts",
+    "validate:infra": "node scripts/validate-infra.ts",
+    "fuzz": "node scripts/fuzz-parsers.ts",
+    "audit:show": "node src/cli/audit.ts",
+    "demo": "node scripts/demo.ts",
+    "issuer:init": "node scripts/issue-permission.ts init",
+    "permission:issue": "node scripts/issue-permission.ts issue",
+    "identity:init": "node scripts/credential.ts init",
+    "bootstrap:remove": "node scripts/remove-bootstrap.ts"
+  },
+  "dependencies": {
+    "@cedar-policy/cedar-wasm": "4.15.0",
+    "@electric-sql/pglite": "^0.3.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/node-forge": "^1.3.14",
+    "@types/pg": "^8.11.0",
+    "node-forge": "^1.4.4",
+    "typescript": "^5.7.0"
+  }
+}

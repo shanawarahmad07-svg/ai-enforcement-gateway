@@ -1,0 +1,17 @@
+✔ forwarded TLS trust and HSTS require a configured proxy range (14565.4074ms)
+✔ production rejects proxy TLS termination without a trusted proxy list (1.9259ms)
+✔ bearer-carrying outbound calls never follow redirects (111.5223ms)
+✔ audit export batches carry a timestamp and nonce for replay detection (187.5166ms)
+✔ row-level security confines a tenant-scoped role even with a cross-org predicate (82.9007ms)
+✔ agent authentication failures are rate limited before they can write unbounded audit rows (21675.5889ms)
+✔ an idempotent replay is recorded in the enforcement audit chain (19379.833ms)
+✔ a revoked administrator credential cannot authenticate, including the bootstrap credential (45.2077ms)
+✔ a credential revoked mid-request is detected by the final activity check (63.9983ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64252.0082

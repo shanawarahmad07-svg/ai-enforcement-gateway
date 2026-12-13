@@ -1,0 +1,20 @@
+✔ the stdio bridge forwards initialize with the agent credential and never echoes it (13199.0982ms)
+✔ the bridge injects server-side defaults and replays identical calls idempotently (3.2209ms)
+✔ an explicit task_id or permission_id is not overwritten by a default (0.9746ms)
+✔ an unreachable gateway fails closed for tools/call and errors for other methods (1.0905ms)
+✔ non-2xx decisions and malformed responses are relayed as fail-closed tool errors (2.1024ms)
+✔ notifications are forwarded but produce no stdout frame (0.5961ms)
+✔ malformed input, batches and oversized lines are rejected locally (0.4419ms)
+✔ the bridge refuses plaintext non-loopback URLs and missing credentials (1.2703ms)
+✔ generated host config preserves unrelated settings and is shaped per client (0.9605ms)
+✔ the Claude Desktop config path follows the platform convention (0.5399ms)
+✔ deterministic keys are content-addressed, ignore key order and ignore the request id (0.4737ms)
+✔ end to end: the stdio bridge executes an allowed send and blocks a draft-only send (211.3031ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22066.807

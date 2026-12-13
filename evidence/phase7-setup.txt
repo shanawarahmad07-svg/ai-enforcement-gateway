@@ -1,0 +1,19 @@
+Gateway URL: http://127.0.0.1:4100
+Server name: ai-enforcement-gateway
+Tool name:   ai-enforcement-gateway_send_email
+Defaults:    none (the model must supply task_id and permission_id)
+
+Skipping Claude Desktop (not installed at C:\Users\Ascc\AppData\Local\Temp\aeg-setup-test\AppData\Roaming\Claude).
+Skipping Cursor (not installed at C:\Users\Ascc\AppData\Local\Temp\aeg-setup-test\.cursor).
+Installed MCP server:
+  OpenCode:       C:\Users\Ascc\AppData\Local\Temp\aeg-setup-test\.config\opencode\opencode.json
+
+Next:
+  1. Make sure the gateway and the Gmail mock are running (`npm run gateway`, `npm run gmail-mock`).
+  2. Reload the client: OpenCode reloads config automatically (use /reload if needed);
+     restart Claude Desktop or Cursor.
+  3. Call the tool, for example:
+       ai-enforcement-gateway_send_email
+  4. No default permission is configured; run `npm run mcp:grant` first.
+
+NOTE: the generated host config contains the development agent token (mode 0600 where supported). Do not commit it. The model never sees this token; it is read by the bridge process.

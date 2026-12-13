@@ -1,0 +1,8 @@
+AI Enforcement Gateway infrastructure validation — pg
+generated: 2026-12-13T13:29:25.371Z
+node: v26.14.0 platform: win32 x64
+host: DESKTOP-UN2OR91
+
+SKIP  pg          PG_ADMIN_URL is not set (start infra/docker-compose.infra.yml postgres and export it)
+
+summary: 0 passed, 0 failed, 1 skipped

@@ -1,0 +1,10 @@
+  1000 iterations, 0 failures
+  2000 iterations, 0 failures
+  3000 iterations, 0 failures
+  4000 iterations, 0 failures
+  5000 iterations, 0 failures
+  6000 iterations, 0 failures
+  7000 iterations, 0 failures
+  8000 iterations, 0 failures
+  9000 iterations, 0 failures
+seed=20261212 iterations=10000 failures=0

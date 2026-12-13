@@ -1,0 +1,47 @@
+name: fuzz-nightly
+
+# Random (not coverage-guided) fuzzing of the request-path parsers and the
+# Cedar entry point. Four independent seeds run in parallel each night so a
+# crash found by one corpus is reproducible from the seed in the job name.
+#
+# A failure uploads evidence/fuzz-failure.json and fails the job.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: Iterations per seed
+        required: false
+        default: '50000'
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: fuzz (seed ${{ matrix.seed }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [101, 202, 303, 404]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Fuzz
+        run: node scripts/fuzz-parsers.ts "${{ inputs.iterations || '50000' }}" "${{ matrix.seed }}"
+      - name: Upload a failing corpus
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-failure-${{ matrix.seed }}
+          path: evidence/fuzz-failure.json
+          if-no-files-found: warn
+          retention-days: 90

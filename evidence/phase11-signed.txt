@@ -1,0 +1,14 @@
+✔ a signed decision verifies and any field change is rejected (20516.2369ms)
+✔ the signer rejects a non-Ed25519 key (312.8446ms)
+✔ the gateway signs every decision and publishes the verification key (310.9219ms)
+✔ an SDK configured with the key accepts a genuine ALLOW (122.7214ms)
+✔ an SDK with the wrong key fails closed even for a genuine ALLOW (180.1693ms)
+✔ an SDK configured with a key blocks a response with no signature (113.599ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 30892.2533

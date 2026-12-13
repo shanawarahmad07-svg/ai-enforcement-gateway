@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-12-11T10:24:15.043Z",
+  "platform": "win32 x64",
+  "node": "v26.14.0",
+  "workload": "CPU-bound enforcement path only; excludes PostgreSQL/PGlite, HTTP sockets and the Gmail mock.",
+  "results": {
+    "cedar_evaluation": {
+      "iterations": 10000,
+      "total_ms": 3217.753,
+      "mean_us": 321.775,
+      "p50_us": 173.4,
+      "p95_us": 683.9,
+      "p99_us": 3823.2,
+      "max_us": 53027,
+      "ops_per_second": 3107.8
+    },
+    "audit_hash": {
+      "iterations": 10000,
+      "total_ms": 153.247,
+      "mean_us": 15.325,
+      "p50_us": 7.7,
+      "p95_us": 14.9,
+      "p99_us": 75,
+      "max_us": 5818.4,
+      "ops_per_second": 65254.3
+    },
+    "decision_sign_and_verify": {
+      "iterations": 2000,
+      "total_ms": 1388.35,
+      "mean_us": 694.175,
+      "p50_us": 486.9,
+      "p95_us": 1424.8,
+      "p99_us": 4139.4,
+      "max_us": 30635.9,
+      "ops_per_second": 1440.6
+    },
+    "permission_signature_verify": {
+      "iterations": 2000,
+      "total_ms": 951.069,
+      "mean_us": 475.534,
+      "p50_us": 313.6,
+      "p95_us": 991.8,
+      "p99_us": 3790.5,
+      "max_us": 18956.4,
+      "ops_per_second": 2102.9
+    }
+  }
+}

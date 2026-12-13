@@ -1,0 +1,18 @@
+[
+  {
+    "agent_id": "agent_example",
+    "org_id": "org_example",
+    "name": "Example agent (replace me)",
+    "active": true,
+    "allowed_ips": [],
+    "credentials": [
+      {
+        "credential_id": "00000000-0000-4000-8000-000000000000",
+        "key_hash": "REPLACE_WITH_A_PEPPERED_HASH",
+        "scopes": ["tools:send_email"],
+        "signing_public_key": null,
+        "expires_at": "2027-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+]

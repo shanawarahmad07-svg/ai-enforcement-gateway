@@ -1,0 +1,13 @@
+✔ the operator console is served with a strict nonce-based policy (57180.7735ms)
+✔ the console contains no credentials or hidden privileged fallback (29.4776ms)
+✔ the console rejects non-GET methods (15.0386ms)
+✔ the decision-key route is fail-closed when no signer is configured (13.0567ms)
+✔ healthz reports phase 10 and MCP reports version 0.10.0 (25.7668ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69872.1507

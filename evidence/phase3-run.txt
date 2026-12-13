@@ -1,0 +1,20 @@
+✔ cross-agent credentials cannot use another agent permission, and revocation is immediate (19278.9457ms)
+✔ expired agent credentials are rejected (1649.4337ms)
+✔ signed requests reject invalid signatures and stale timestamps (131.2579ms)
+✔ signed requests are single-use and replay is rejected by nonce (156.7011ms)
+✔ administrator credentials are scoped and unauthenticated access is rejected (60.642ms)
+✔ repeated administrator authentication failures are rate limited (40.2833ms)
+✔ credential material is never returned by listings, audit events, or logs (66.4278ms)
+✔ issuer key rotation retains permissions signed by a retired key (239.1157ms)
+✔ revoked issuer keys reject permissions that were signed before revocation (88.7436ms)
+✔ expired issuer keys reject permissions at use time (3619.9786ms)
+✔ concurrent key registration and rotation remains consistent (6011.4764ms)
+✔ issuer key expiry and revocation are enforced by the store clock (2485.8194ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43457.1099

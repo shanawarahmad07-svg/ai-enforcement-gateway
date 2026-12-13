@@ -1,0 +1,13 @@
+✔ expireStale moves pending and approved requests past expiry to expired (9705.4911ms)
+✔ the approval list expires stale rows before applying the status filter (33.6718ms)
+✔ an expired approval cannot be decided and a retry creates a fresh request (37.104ms)
+✔ retention expires stale approvals, purges decided ones, and keeps live pending rows (92.871ms)
+✔ retention never deletes enforcement audit history (27.423ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11355.8059

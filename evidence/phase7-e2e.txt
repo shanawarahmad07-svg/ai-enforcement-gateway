@@ -1,0 +1,6 @@
+PHASE 7 MCP E2E OK
+grant:  task_mcp_8a3365e557eb4d24 / 288a486d-69cc-4062-a721-f849b8fe697d
+smoke:  tools/call   -> ALLOW EXECUTED EXECUTED
+setup:    OpenCode:       C:\Users\Ascc\AppData\Local\Temp\aeg-phase7-e2e-xgJ49M\home\.config\opencode\opencode.json
+stdio:  ALLOW/EXECUTED via C:\Program Files\nodejs\node.exe C:\Users\Ascc\ai-enforcement-gateway\src\mcp\stdio.ts
+token in stdio stdout: no

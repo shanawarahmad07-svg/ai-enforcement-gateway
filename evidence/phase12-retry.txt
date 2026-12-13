@@ -1,0 +1,12 @@
+✔ retry guidance is explicit for every execution status (8.7367ms)
+✔ an ambiguous send says reconcile first and an idempotent retry never re-sends (19535.4542ms)
+✔ the SDK normalizes an ambiguous ALLOW to a fail-closed reconcile-required result (11.0736ms)
+✔ a definitive ALLOW carries no retry permission (1.3457ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28492.7504

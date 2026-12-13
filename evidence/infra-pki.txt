@@ -1,0 +1,8 @@
+AI Enforcement Gateway infrastructure validation — pki
+generated: 2026-12-13T13:30:24.461Z
+node: v26.14.0 platform: win32 x64
+host: DESKTOP-UN2OR91
+
+PASS  PKI generated  C:\Users\Ascc\ai-enforcement-gateway\infra\pki
+
+summary: 1 passed, 0 failed, 0 skipped

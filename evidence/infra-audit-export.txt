@@ -1,0 +1,16 @@
+AI Enforcement Gateway infrastructure validation — audit-export
+generated: 2026-12-13T13:30:21.184Z
+node: v26.14.0 platform: win32 x64
+host: DESKTOP-UN2OR91
+
+PASS  the sender exported the batch                       2 events, checkpoint seq 2
+PASS  the receiver persisted the batch                    append-only spool present
+PASS  the checkpoint advanced only after acknowledgement  last_seq=2
+PASS  the stored batch still verifies                     HMAC matches
+PASS  a replayed batch is rejected                        HTTP 409
+PASS  a tampered batch is rejected                        HTTP 401
+PASS  the stale payload is correctly signed               HMAC matches
+PASS  a stale batch is rejected even with a valid HMAC    HTTP 401
+SKIP  object-lock archive                                 R2_REMOTE/R2_BUCKET not set; run infra/r2-sync.sh --verify
+
+summary: 8 passed, 0 failed, 1 skipped

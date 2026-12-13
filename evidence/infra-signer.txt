@@ -1,0 +1,12 @@
+AI Enforcement Gateway infrastructure validation — signer
+generated: 2026-12-13T13:29:41.083Z
+node: v26.14.0 platform: win32 x64
+host: DESKTOP-UN2OR91
+
+PASS  signer reports its backend and HSM validation state honestly  backend=file hsm_validated=false
+PASS  remote signature has the Ed25519 shape                        86 chars
+PASS  the signature verifies against the issuer public key          verified
+PASS  a tampered payload does not verify                            PERMISSION_SIGNATURE_INVALID
+PASS  the signer rejects a wrong bearer token                       request failed
+
+summary: 5 passed, 0 failed, 0 skipped

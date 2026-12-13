@@ -1,0 +1,24 @@
+✔ the production profile rejects insecure configuration and accepts a complete one (33097.1953ms)
+✔ the HTTP secrets-provider contract loads required secrets without exposing their values (220.7961ms)
+✔ bearer-carrying service endpoints reject cleartext to non-private hosts (3.8068ms)
+✔ a rotating pepper verifies with the previous value and rehashes on success (102.1176ms)
+✔ administrator credentials also rotate peppers and expose their organization scope (26.488ms)
+✔ the database rate limiter shares one window across replicas (23.902ms)
+✔ the administrator audit chain is tamper-evident (62.8076ms)
+✔ retention removes derived records but never audit history (101.8317ms)
+✔ IPv6 exact addresses and CIDR ranges are enforced alongside IPv4 (20.3861ms)
+✔ a modified migration aborts startup instead of drifting (20070.9499ms)
+✔ the remote signer interface produces verifiable signatures without local key material (315.4556ms)
+✔ external audit export signs its payload and advances an idempotent checkpoint (182.6683ms)
+✔ the TLS listener accepts a trusted client certificate and rejects a missing one when mTLS is required (1186.9598ms)
+✔ a tenant-scoped administrator is confined to its organization and cannot use global privileges (22392.4938ms)
+✔ administrator mutations are recorded in a verifiable audit chain (24102.4311ms)
+✔ an ambiguous provider outcome is reconciled by lookup without sending twice (25684.6819ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136194.1405

@@ -1,0 +1,26 @@
+{
+  "Aeg": {
+    "entityTypes": {
+      "Agent": {},
+      "Email": {}
+    },
+    "actions": {
+      "send_email": {
+        "appliesTo": {
+          "principalTypes": ["Agent"],
+          "resourceTypes": ["Email"],
+          "context": {
+            "type": "Record",
+            "attributes": {
+              "org_id": { "type": "String", "required": true },
+              "agent_id": { "type": "String", "required": true },
+              "task_id": { "type": "String", "required": true },
+              "permission": { "type": "String", "required": true },
+              "action": { "type": "String", "required": true }
+            }
+          }
+        }
+      }
+    }
+  }
+}
