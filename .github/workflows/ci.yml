@@ -78,9 +78,13 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: node scripts/validate-infra.ts pg
-      - name: Show result
+      - name: Publish evidence to the run summary
         if: always()
-        run: cat evidence/infra-pg.txt
+        run: |
+          echo '## server PostgreSQL + RLS' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat evidence/infra-pg.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -107,6 +111,13 @@ jobs:
       - run: node scripts/validate-infra.ts signer
       - run: node scripts/validate-infra.ts audit-export
       - run: node scripts/validate-infra.ts mtls
+      - name: Publish evidence to the run summary
+        if: always()
+        run: |
+          echo '## sidecars + mTLS' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat evidence/infra-secrets.txt evidence/infra-signer.txt evidence/infra-audit-export.txt evidence/infra-mtls.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
