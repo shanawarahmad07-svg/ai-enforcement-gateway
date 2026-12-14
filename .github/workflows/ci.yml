@@ -56,6 +56,8 @@ jobs:
     name: server PostgreSQL + RLS
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     services:
       postgres:
         image: postgres:16
@@ -93,6 +95,28 @@ jobs:
           path: evidence/infra-pg.txt
           if-no-files-found: warn
           retention-days: 30
+      # Job logs need authentication, and artifacts need a token to download.
+      # Committing the result keeps the proof public and reviewable in-tree.
+      # The volatile header (timestamp, hostname) is replaced with a stable one
+      # so a commit only happens when the actual result changes.
+      - name: Record evidence in the repository
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+        run: |
+          {
+            echo "AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)"
+            echo "runner: ubuntu-latest, image: postgres:16, node: $(node --version)"
+            echo
+            tail -n +6 evidence/infra-pg.txt
+          } > evidence/infra-pg-ci.txt
+          git config user.name "aeg-ci"
+          git config user.email "aeg-ci@users.noreply.github.com"
+          git add evidence/infra-pg-ci.txt
+          if git diff --cached --quiet; then
+            echo "evidence unchanged"
+            exit 0
+          fi
+          git commit -m "Record server PostgreSQL/RLS evidence from CI run ${GITHUB_RUN_ID} (${GITHUB_SHA:0:7}) [skip ci]"
+          git push
 
   # Sidecars that need no external account: secrets broker, HTTP signer, audit
   # receiver and the mTLS listener are all exercised locally.
