@@ -324,7 +324,7 @@ Migrations are now versioned and checksummed (`src/db/database.ts`):
 - each migration and its checksum row run in one transaction;
 - editing an applied migration aborts startup with a checksum-drift error instead of silently diverging.
 
-`db/migrations/004_production_hardening.sql` adds `admin_credentials.org_id`, `rate_limit_buckets`, `admin_audit_chain_head`, `admin_audit_events`, `audit_export_state`, and `operations.last_reconciled_at`. Back up the database before first applying it in a real environment. The PostgreSQL adapter and migration runner are exercised on PGlite here; real server PostgreSQL remains an external validation.
+`db/migrations/004_production_hardening.sql` adds `admin_credentials.org_id`, `rate_limit_buckets`, `admin_audit_chain_head`, `admin_audit_events`, `audit_export_state`, and `operations.last_reconciled_at`. Back up the database before first applying it in a real environment. The PostgreSQL adapter, migration runner and forced RLS are exercised on PGlite here and on PostgreSQL 16.16 in CI (`evidence/infra-pg-ci.txt`); a customer's own cluster remains an external validation.
 
 ---
 
@@ -341,7 +341,7 @@ assigns each one a status classification and evidence pointer.
 6. **The rate limiter and migration runner were exercised on PGlite.** `scripts/validate-infra.ts pg` plus the `postgres-rls` CI job run the same migrations and RLS assertions against a PostgreSQL 16 service container; the run is not executed in this environment.
 7. **Provider reconciliation depends on the provider honoring the idempotency key and exposing lookup.** Only the Gmail mock is tested.
 8. **Cross-store atomicity is not a distributed transaction.** The decision audit and permission-use consumption are ordered, but a crash between them can require operator review.
-9. **RLS is implemented but not validated on this deployment's server PostgreSQL.** The policies are permissive when no tenant is pinned, superusers bypass them, and production must run the application as a non-superuser role. `validate-infra.ts pg` asserts `is_superuser=off` and `rolbypassrls=false` on the connecting role.
+9. **RLS is validated on PostgreSQL 16 in CI, not on a customer's cluster.** The policies are permissive when no tenant is pinned, superusers bypass them, and production must run the application as a non-superuser role. `validate-infra.ts pg` asserts `is_superuser=off`, `rolbypassrls=false`, forced RLS on all seven tenant tables and cross-tenant `UPDATE`/`DELETE` affecting zero rows (`evidence/infra-pg-ci.txt`); the customer's ownership, connection-pool and replica model still needs its own run.
 10. **Hash chaining is tamper-evident, not tamper-proof.** External export detects a rewritten local chain only if the customer stores the checkpoint outside the operator's control.
 11. **Export replay rejection still depends on the receiver.** The gateway supplies `generated_at`, a nonce, a freshness helper and a bounded in-process `ExportReplayGuard`; a multi-replica receiver must still back nonce storage with a shared store.
 12. **No egress control or bypass detection.** An agent with its own downstream credential can send directly.

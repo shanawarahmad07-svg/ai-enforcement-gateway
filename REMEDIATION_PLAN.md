@@ -14,9 +14,11 @@ status classification, and the evidence used to justify that status. Classificat
 - **NOT IMPLEMENTED** — a real gap; not claimed.
 - **NOT APPLICABLE** — intentionally out of scope or contrary to the design.
 
-Environment: Windows, Node.js 26, PGlite only, no Docker, no server PostgreSQL,
-no `psql`, no `openssl`, no git, no real HSM/KMS, no egress control, no external
-secrets manager, no customer-controlled storage endpoint.
+Environment: Windows, Node.js 26 (plus a Node 24 runtime for CI parity), PGlite
+locally, no Docker, no local server PostgreSQL, no `psql`, no `openssl`, no real
+HSM/KMS, no egress control, no external secrets manager, no customer-controlled
+storage endpoint. GitHub Actions provides server PostgreSQL 16 and runs the
+validation harness there.
 
 ---
 
@@ -74,8 +76,8 @@ isolation, not dashboard value.
 | 20 | No egress control or bypass detection | An agent with its own provider credential can still bypass the gateway. | BLOCKED BY MISSING INFRASTRUCTURE | Stated in coverage and claims. |
 | 21 | Only `send_email` is registered | No additional tools were added. | NOT IMPLEMENTED | Stated. |
 | 22 | MCP is HTTP JSON-RPC only | A stdio relay bridge (`src/mcp/stdioBridge.ts`, `src/mcp/stdio.ts`) plus a one-command host installer forwards to `POST /v1/mcp` with no local policy and fails closed. No Streamable HTTP/SSE, resources or prompts. | Stdio bridge IMPLEMENTED AND TESTED; Streamable HTTP/SSE/resources/prompts NOT IMPLEMENTED | `phase7.mcpStdio.test.ts`; `evidence/phase7-e2e.txt`. |
-| 23 | No PostgreSQL row-level security | Migration `005_tenant_rls.sql` enables and forces tenant policies on `permission_records`, `operations`, `audit_events`, `audit_chain_head`, `agents`, `approval_requests` and `supervised_tasks`; `withTenant()` pins `aeg.tenant_id` with `SET LOCAL` in the tenant-scoped store paths. Policies are permissive only when no tenant is pinned, so migrations and global maintenance still work. | IMPLEMENTED AND TESTED on PGlite with a non-superuser role, and on server PostgreSQL by the CI job once run (`validate-infra.ts pg`) | RLS test proves cross-org reads are filtered and cross-org writes are rejected. |
-| 24 | PGlite is single-node; `pg` adapter untested | The `pg` driver is implemented. `scripts/validate-infra.ts pg` now creates a `gateway_owner` and a `NOBYPASSRLS` `gateway_app` role, runs every migration through the adapter and asserts tenant isolation; `.github/workflows/ci.yml` runs it against a `postgres:16` service container and archives `evidence/infra-pg.txt`. The run has not executed in this environment (no Docker, no server PostgreSQL, no VC++ runtime for portable binaries). | IMPLEMENTED AND TESTED on PGlite; harness IMPLEMENTED for server PostgreSQL (CI/VM), run PENDING | `scripts/validate-infra.ts`, `infra/README.md`. |
+| 23 | No PostgreSQL row-level security | Migration `005_tenant_rls.sql` enables and forces tenant policies on `permission_records`, `operations`, `audit_events`, `audit_chain_head`, `agents`, `approval_requests` and `supervised_tasks`; `withTenant()` pins `aeg.tenant_id` with `SET LOCAL` in the tenant-scoped store paths. Policies are permissive only when no tenant is pinned, so migrations and global maintenance still work. | IMPLEMENTED AND TESTED on PGlite with a non-superuser role and on server PostgreSQL 16 in CI (`evidence/infra-pg-ci.txt`: 7 tables forced, 7 policies, cross-tenant writes 0 rows) | RLS test proves cross-org reads are filtered and cross-org writes are rejected. |
+| 24 | PGlite is single-node; `pg` adapter untested | The `pg` driver is implemented. `scripts/validate-infra.ts pg` creates a `gateway_owner` and a `NOBYPASSRLS` `gateway_app` role, runs every migration through the adapter and asserts tenant isolation; `.github/workflows/ci.yml` runs it against a `postgres:16` service container. | IMPLEMENTED AND TESTED on server PostgreSQL 16.16 in GitHub Actions — 11/11 checks passed, evidence committed as `evidence/infra-pg-ci.txt` | `scripts/validate-infra.ts`, `evidence/infra-pg-ci.txt`. |
 | 25 | No schema-version table or transactional migrations | `schema_migrations` with SHA-256 checksums; each migration and its checksum row run in one transaction; modified applied files abort startup. | IMPLEMENTED AND TESTED | Migration-drift test. |
 | 26 | Operation ledger growth is unbounded | Retention service and scheduled runner. Purges expired nonces, expired buckets and old `EXECUTED`/`FAILED` operations; `PENDING`/`UNKNOWN` operations are kept for reconciliation. Never deletes audit events or admin audit events. | IMPLEMENTED AND TESTED | Retention test. |
 | 27 | No performance benchmark | `npm run benchmark` measures the CPU-bound enforcement path (Cedar evaluation, audit hashing, decision signing, permission verification) over a documented workload and writes `evidence/benchmark.json` and `evidence/benchmark.txt`. It explicitly excludes PGlite, sockets and the provider. | IMPLEMENTED AND TESTED as a reproducible microbenchmark; end-to-end load against server PostgreSQL NOT MEASURED (infrastructure) | `evidence/benchmark.txt`. |
