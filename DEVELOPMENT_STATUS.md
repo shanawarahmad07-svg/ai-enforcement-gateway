@@ -427,7 +427,7 @@ This section is the narrative risk summary.
 
 ### Coverage, platform and operations
 
-19. **No egress control or bypass detection.** An agent with its own Gmail credential can send directly; coverage reports it as `UNPROTECTED`.
+19. **Egress control is a host firewall template, not gateway code.** An agent with its own Gmail credential can still send directly; coverage reports it as `UNPROTECTED`. `infra/egress/` provides a default-drop nftables policy for the agent host (gateway-only egress) with a dry-run/apply script; CI proves the rendered ruleset parses, but it has never filtered a real network here, and a CDN-fronted provider makes IP allowlisting coarse.
 20. **Only `send_email` is registered.** The manifest, the HTTP/MCP reference adapters and the LangGraph-shaped SDK node all route through that one descriptor; no other MCP, LangGraph or HTTP tool is intercepted.
 21. **The SDK is a reference client, not a published package.** It validates the decision shape, can verify the gateway's Ed25519 signature when configured, and fails closed; there is no cross-language conformance suite, and there is no HTTP middleware or reverse-proxy mode.
 22. **LangGraph integration is shape-compatible only.** It is a `(state) => stateUpdate` function with no `@langchain/langgraph` dependency, so a real graph integration must be exercised in the customer's runtime.

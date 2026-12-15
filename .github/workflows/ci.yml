@@ -135,6 +135,16 @@ jobs:
       - run: node scripts/validate-infra.ts signer
       - run: node scripts/validate-infra.ts audit-export
       - run: node scripts/validate-infra.ts mtls
+      - name: Validate the egress template
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nftables
+          GATEWAY_IP=10.0.0.10 GATEWAY_PORT=8443 ADMIN_CIDR=203.0.113.5/32 \
+            sh infra/egress/apply.sh > /tmp/egress.nft
+          test -s /tmp/egress.nft
+          sudo nft -c -f /tmp/egress.nft
+          GATEWAY_IP=10.0.0.10 sh infra/egress/apply.sh | grep -q 'ip daddr 10.0.0.10 tcp dport 8443'
+          echo "egress template renders and parses"
       - name: Publish evidence to the run summary
         if: always()
         run: |

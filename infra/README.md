@@ -18,25 +18,28 @@ test, an SLA, multi-node failover, or a production-grade backup/restore drill.
 
 ## Route A — no account, no VM
 
-`.github/workflows/ci.yml` already does this. Initialize git if needed
-(`git init && git add . && git commit -m "initial"`), push the repository to
-GitHub, and the `postgres-rls`, `infra-local` and `fuzz-smoke` jobs run:
+`.github/workflows/ci.yml` already does this, and it has run. The repository is
+public at `github.com/shanawarahmad07-svg/ai-enforcement-gateway`; every push
+runs:
 
 - `postgres-rls` starts a `postgres:16` **service container**, exports
   `PG_ADMIN_URL`, and runs `node scripts/validate-infra.ts pg`. It creates a
   `gateway_owner` and a `gateway_app` role (the latter `NOBYPASSRLS`), runs every
   migration through the `pg` adapter, then proves that a pinned tenant sees only
   its own rows and that cross-tenant `UPDATE`/`DELETE` affect zero rows.
-- `infra-local` runs the secrets broker, the HTTP signer, the audit receiver and
-  the mTLS listener checks.
+  On success it commits the result to `evidence/infra-pg-ci.txt` with `[skip ci]`
+  so the proof is readable without a login: 11/11 checks passed on PostgreSQL
+  16.16.
+- `infra-local` runs the secrets broker, the HTTP signer, the audit receiver, the
+  mTLS listener and a syntax check of the egress template.
 - `fuzz-smoke` runs 5,000 randomized parser iterations.
 
-Every job uploads `evidence/infra-*.txt` as an artifact. Download it and the
-claims in `DEVELOPMENT_STATUS.md` have a dated, reproducible source.
+Artifacts are uploaded too, but downloading one requires a GitHub token, which is
+why the PostgreSQL result is also committed.
 
 Caveat, stated plainly: a service container is a real PostgreSQL server, but it
 is not *your* deployment's server, its TLS settings, or its connection pooler.
-It closes "never executed against a server" — not "validated in production".
+It closes "never executed against a server" - not "validated in production".
 
 ---
 
@@ -114,6 +117,53 @@ curl --cacert /opt/aeg/pki/ca.crt \
   --cert /opt/aeg/pki/client.crt --key /opt/aeg/pki/client.key \
   https://127.0.0.1:4100/healthz
 ```
+
+---
+
+## Zero-budget stack
+
+Everything here is free at the scale this project needs. Nothing below requires
+a paid tier, and none of it changes what the code does.
+
+| Need | Free option | Catch |
+|---|---|---|
+| Persistent host | Oracle Cloud Always Free Ampere A1 (4 OCPU / 24 GB) | a card is required for identity verification (no charge); capacity is scarce in some regions |
+| No card at all | run on your own PC and expose it with a free Cloudflare Tunnel (`cloudflared`) | the PC must stay on; tunnel gives public HTTPS without opening ports |
+| PostgreSQL | the VM's own Postgres, or Neon free (0.5 GB) | free tiers pause or cap storage; back up before you rely on it |
+| TLS | Caddy + Let's Encrypt | needs a real DNS name |
+| Secrets | Vault OSS from `docker-compose.infra.yml`, or SOPS + age | Vault needs unsealing and a backup of its storage |
+| Audit archive | Cloudflare R2 free (10 GB) or Backblaze B2 free (10 GB) | object-lock retention rules depend on the provider's plan |
+| Provider | Gmail API with a service account, free quota | quota limits; a second provider still needs integration |
+| Metrics | Grafana Cloud free (10k series, 14-day retention) or self-hosted Prometheus | free retention is short |
+| SAST / dependencies | CodeQL and Dependabot, free on public repositories | no runtime coverage |
+| Load / uptime | k6 OSS and UptimeRobot free | one region, no synthetic multi-step flows |
+| Penetration test | none - self-test plus community review | this stays an open item; do not claim otherwise |
+
+What is genuinely not free: a hardware HSM or certified KMS, an independent
+penetration test, and 24/7 human on-call. Those are the three items a free stack
+cannot substitute for, and they are the three a customer's security review will
+ask about.
+
+---
+
+## Agent-host egress control
+
+`infra/egress/` holds an nftables template for the **agent** host: default-drop
+egress, DNS only to your resolver, NTP to the same host, and only the gateway's
+address and port. It is what turns `coverage: UNPROTECTED` into a real control,
+because it removes the agent's direct path to the provider.
+
+```sh
+sudo apt-get install -y nftables
+GATEWAY_IP=10.0.0.10 GATEWAY_PORT=8443 ADMIN_CIDR=203.0.113.5/32 sh apply.sh          # dry run
+GATEWAY_IP=10.0.0.10 GATEWAY_PORT=8443 ADMIN_CIDR=203.0.113.5/32 APPLY=1 sh apply.sh  # install
+sudo nft delete table inet aeg_egress                                                 # rollback
+```
+
+It filters `output` only, so applying it cannot lock you out of SSH. It has not
+been run on a real network here; CI checks that the rendered ruleset parses.
+Read `infra/egress/README.md` for the limits, especially CDN-fronted providers
+and DNS exfiltration.
 
 ---
 
@@ -259,6 +309,10 @@ account. Until it runs, describe metrics as "exposed and scrapeable", not
 5. **A green run is not an audit.** It proves specific controls executed against
    specific software. It does not prove the deployment, the network path, or the
    operator's process.
+6. **The egress template is reviewed, not deployed.** It has never filtered a
+   real network here. CI only proves the rendered ruleset parses; whether your
+   provider's CDN addresses survive the allowlist is a property of your
+   network.
 
 ## Troubleshooting
 

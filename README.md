@@ -22,6 +22,12 @@ The remaining requested end-state work (identity separation, packaging, egress/S
 
 > **Not production ready.** Read `SECURITY_ARCHITECTURE.md`, `DEVELOPMENT_STATUS.md` and `REMEDIATION_PLAN.md` for the full risk register and the classification of every limitation. Claims in this README are limited to what the automated tests exercise.
 
+> **Before you deploy.** A gateway is only an enforcement control if the agent
+> cannot reach the provider directly. `infra/egress/` contains a default-drop
+> nftables template for the agent host; apply it, or the coverage report is
+> telling you the truth when it says `UNPROTECTED`. Security reports go through
+> GitHub's private vulnerability reporting, described in `SECURITY.md`.
+
 ---
 
 ## What this build proves
@@ -827,7 +833,7 @@ evidence/                      generated evidence
 - **A published or cross-language SDK.** `src/sdk/` is a reference client that fails closed, checks decision shape and verifies a configured Ed25519 decision signature; it is not published to a registry and has no cross-language conformance suite yet.
 - **An end-user login and approver accounts.** `/console` and `npm run approvals` are admin-credential operator surfaces, not an end-user approval UI; there is no separate user/tenant self-service dashboard.
 - **Automatic objective inference or hidden-reasoning analysis.** Supervision uses the objective an administrator records and observable tool calls.
-- **Policy authoring UI, hot reload, external trace/metrics exporters and egress control.** Policy and schema are startup-loaded files; metrics are scraped from the authenticated endpoint.
+- **Policy authoring UI, hot reload and external trace/metrics exporters.** Policy and schema are startup-loaded files; metrics are scraped from the authenticated endpoint. **Egress enforcement is a host firewall, not gateway code:** `infra/egress/` provides a default-drop nftables template for the agent host, rendered and syntax-checked in CI, but never deployed on a real network here.
 - **Supervision of every task by default.** It is opt-in per task unless `REQUIRE_SUPERVISED_TASK=true`.
 - **Real HSM/KMS-backed issuer or decision keys.** The remote-signer interface exists and is tested with a file-backed signer; no HSM/KMS was integrated and the PKCS#11 path is unvalidated.
 - **TLS on the optional issuer service.** It serves plain HTTP; bind it to a private network behind TLS termination.
@@ -855,12 +861,12 @@ the build production ready.
 | 2 | Cedar policy engine, deny-by-default | IMPLEMENTED AND TESTED — official `cedar-wasm` 4.15.0, file-loaded policy/schema, strict startup validation, simulation, content-addressed version, scoped policy endpoint and audit version fields; no authoring UI or hot reload |
 | 3 | Agent/user/tenant/workload/delegated identity separation | PARTIAL — agent, admin and tenant separation; no user/workload/delegation |
 | 4 | Secret isolation, rotation, revocation, least privilege | IMPLEMENTED AND TESTED locally; real secrets manager/HSM/KMS BLOCKED |
-| 5 | Timeouts, retries, idempotency, approval gates, bypass protection | IMPLEMENTED AND TESTED for code-side controls — timeouts, explicit retry/reconcile directive, idempotency, reconciliation, approval gates, call/duration limits, repetition detection; egress/bypass enforcement remains BLOCKED |
+| 5 | Timeouts, retries, idempotency, approval gates, bypass protection | IMPLEMENTED AND TESTED for code-side controls - timeouts, explicit retry/reconcile directive, idempotency, reconciliation, approval gates, call/duration limits, repetition detection; egress/bypass enforcement is a host firewall template (`infra/egress/`), reviewed and CI-checked but not deployed here |
 | 6 | Verifiable audit, reliable persistence, external export | IMPLEMENTED AND TESTED locally; WORM/customer storage BLOCKED |
 | 7 | PostgreSQL verification, migrations, observability, backups, recovery | PARTIAL — migrations/RLS validated on PGlite and on PostgreSQL 16.16 in CI (`evidence/infra-pg-ci.txt`, 11/11), metrics/tracing tested; backup/restore drills and customer-cluster validation missing |
 | 8 | Adversarial, cross-tenant, bypass and failure-injection tests | IMPLEMENTED AND TESTED — dedicated adversarial/bypass matrix and parser fuzzing; continuous coverage-guided fuzzing and external pen-testing not done |
 | 9 | Integration SDK for protected tools | PARTIAL — fail-closed reference client with signed-decision verification, protected-tool wrapper, LangGraph-shaped node, stdio MCP bridge and conformance tests; publishable package and cross-language suite missing |
-| 10 | SaaS and genuinely enforceable self-hosted deployments | NOT IMPLEMENTED / BLOCKED — no egress control or control plane |
+| 10 | SaaS and genuinely enforceable self-hosted deployments | NOT IMPLEMENTED / BLOCKED - no SaaS control plane; egress control exists only as an agent-host nftables template |
 
 Design constraints for these workstreams are in `SECURITY_ARCHITECTURE.md` §13; the
 suggested implementation order is in `DEVELOPMENT_STATUS.md` §10.

@@ -1,0 +1,39 @@
+#!/usr/sbin/nft -f
+#
+# Agent-host egress policy template.
+#
+# Rendered by apply.sh; the __TOKENS__ are not valid nft syntax on their own.
+# Deliberately filters OUTPUT only: it must never be possible to lock yourself
+# out of SSH by applying an egress rule. Inbound hardening is a separate table.
+#
+# Allow: loopback, established flows, DNS to one resolver, DHCP renewal, NTP to
+# the resolver, and the gateway. Deny and count everything else.
+
+table inet aeg_egress {
+    chain output {
+        type filter hook output priority 0; policy drop;
+
+        oif "lo" accept
+        ct state established,related accept
+
+        # DHCP renewal must survive, or the host can lose its address.
+        ip daddr 255.255.255.255 udp dport 67 accept
+        udp sport 68 udp dport 67 accept
+
+        # Name resolution: only your resolver. A rogue hostname can exfiltrate,
+        # so do not allow the whole internet on port 53.
+        ip daddr __DNS_IP__ udp dport 53 accept
+        ip daddr __DNS_IP__ tcp dport 53 accept
+
+        # Clock discipline: signed requests have a freshness window.
+        ip daddr __DNS_IP__ udp dport 123 accept
+
+        # The only tool path out of this host.
+        ip daddr __GATEWAY_IP__ tcp dport __GATEWAY_PORT__ accept
+
+        # Optional administrative SSH source.
+        ip saddr __ADMIN_CIDR__ tcp dport 22 accept
+
+        counter reject with icmpx type admin-prohibited
+    }
+}
