@@ -12,7 +12,9 @@ Two routes, both free:
 | **B. One Always-Free VM** (Oracle Cloud) | $0 | The same, plus a long-lived host where the gateway, PostgreSQL, Vault, a TLS proxy, SoftHSM and rclone→R2 keep running so you can drive the real AI hosts against it |
 
 What neither route can give you for free: a hardware HSM, a paid penetration
-test, an SLA, multi-node failover, or a production-grade backup/restore drill.
+test, an SLA, multi-node failover, or point-in-time recovery. What CI does add is
+a `pg_dump`/`pg_restore` drill that proves the schema, rows, migration checksums
+and RLS policies survive a restore into a second empty database.
 
 ---
 
@@ -219,6 +221,42 @@ certificate rejected before the handler; certificate from another CA rejected.
 ---
 
 ## Optional add-ons
+
+### Backup and restore drill
+
+```sh
+PG_ADMIN_URL=postgres://postgres:...@127.0.0.1:5432/postgres node scripts/pg-backup-drill.ts
+```
+
+Creates two throwaway databases, migrates the source with the same code the
+gateway uses, seeds a row, dumps it (`pg_dump --format=custom`), restores into the
+second database (`pg_restore --exit-on-error`), then compares migration
+checksums, the seeded row, table count, RLS flags and policy count. Writes
+`evidence/infra-backup.txt`; without `PG_ADMIN_URL` it reports SKIP. CI runs it on
+PostgreSQL 16 and commits the result as `evidence/infra-backup-ci.txt`.
+
+It proves a logical backup and restore. It does not prove WAL archiving,
+point-in-time recovery, off-site retention, or a restore into another cluster.
+
+### Monitoring configuration
+
+`infra/observability/prometheus.yml` scrapes `/v1/admin/metrics/prometheus` with a
+bearer token from a file; `aeg-alerts.yml` has three starter rules over metrics
+that exist (`GatewayDown`, `ServerErrorRate`, `DecisionLatencyHigh`). Nothing has
+been run against a collector here.
+
+### Container image
+
+```sh
+docker build -t aeg:local .
+docker run --rm -p 4180:4100 \
+  -e GATEWAY_HOST=0.0.0.0 -e GATEWAY_PORT=4100 \
+  -e GMAIL_MOCK_URL=http://127.0.0.1:4101 -e GMAIL_MOCK_TOKEN=dev-only \
+  -e CREDENTIAL_PEPPER="$(openssl rand -hex 32)" aeg:local
+```
+
+Non-root uid 10001, production dependencies only, `/healthz` health check. CI
+builds it, boots it and probes the endpoint. Tags publish it to GHCR.
 
 ### Real Vault instead of the file backend
 

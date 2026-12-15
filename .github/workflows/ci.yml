@@ -79,7 +79,17 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Ensure matching PostgreSQL client tools
+        run: |
+          # pg_dump refuses to dump a newer server, so pin the client to 16.
+          if ! pg_dump --version 2>/dev/null | grep -q ' 16\.'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client-16
+          fi
+          pg_dump --version
       - run: node scripts/validate-infra.ts pg
+      - name: Backup and restore drill
+        run: node scripts/pg-backup-drill.ts
       - name: Publish evidence to the run summary
         if: always()
         run: |
@@ -87,12 +97,18 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           cat evidence/infra-pg.txt >> "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo '## backup and restore drill' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat evidence/infra-backup.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: evidence-infra-pg
-          path: evidence/infra-pg.txt
+          path: |
+            evidence/infra-pg.txt
+            evidence/infra-backup.txt
           if-no-files-found: warn
           retention-days: 30
       # Job logs need authentication, and artifacts need a token to download.
@@ -102,20 +118,21 @@ jobs:
       - name: Record evidence in the repository
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
         run: |
-          {
-            echo "AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)"
-            echo "runner: ubuntu-latest, image: postgres:16, node: $(node --version)"
-            echo
-            tail -n +6 evidence/infra-pg.txt
-          } > evidence/infra-pg-ci.txt
+          normalize() {
+            { echo "$3"; echo "runner: ubuntu-latest, image: postgres:16, node: $(node --version)"; echo; tail -n +6 "$1"; } > "$2"
+          }
+          normalize evidence/infra-pg.txt evidence/infra-pg-ci.txt \
+            "AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)"
+          normalize evidence/infra-backup.txt evidence/infra-backup-ci.txt \
+            "AI Enforcement Gateway infrastructure validation - backup/restore (GitHub Actions)"
           git config user.name "aeg-ci"
           git config user.email "aeg-ci@users.noreply.github.com"
-          git add evidence/infra-pg-ci.txt
+          git add evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt
           if git diff --cached --quiet; then
             echo "evidence unchanged"
             exit 0
           fi
-          git commit -m "Record server PostgreSQL/RLS evidence from CI run ${GITHUB_RUN_ID} (${GITHUB_SHA:0:7}) [skip ci]"
+          git commit -m "Record PostgreSQL and backup/restore evidence from CI run ${GITHUB_RUN_ID} (${GITHUB_SHA:0:7}) [skip ci]"
           git push
 
   # Sidecars that need no external account: secrets broker, HTTP signer, audit
@@ -180,3 +197,37 @@ jobs:
           name: fuzz-failure
           path: evidence/fuzz-failure.json
           if-no-files-found: warn
+
+  # Builds the runtime image and proves it starts and answers /healthz. This is
+  # the only check that exercises the deployment artifact rather than the source
+  # tree.
+  container:
+    name: container image boots
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t aeg:ci .
+      - name: Boot it and probe /healthz
+        run: |
+          docker run -d --name aeg-ci -p 4180:4100 \
+            -e APP_ENV=development \
+            -e GATEWAY_HOST=0.0.0.0 \
+            -e GATEWAY_PORT=4100 \
+            -e GMAIL_MOCK_URL=http://127.0.0.1:4101 \
+            -e GMAIL_MOCK_TOKEN=ci-only-token-not-a-secret \
+            -e CREDENTIAL_PEPPER="$(openssl rand -hex 32)" \
+            aeg:ci
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4180/healthz > /tmp/health.json; then ok=1; break; fi
+            sleep 2
+          done
+          docker logs aeg-ci || true
+          if [ "$ok" != "1" ]; then echo "container never became healthy"; exit 1; fi
+          cat /tmp/health.json
+          grep -q '"phase"' /tmp/health.json
+      - name: Clean up
+        if: always()
+        run: docker rm -f aeg-ci || true

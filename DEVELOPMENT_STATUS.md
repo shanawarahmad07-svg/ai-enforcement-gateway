@@ -589,7 +589,7 @@ production-readiness statement in §9.
 | 4 | **Credential security** — secret isolation, rotation, revocation, least privilege | Peppered hashes, scopes, IP pinning, expiry, revocation, dual-pepper rotation, separate admin/agent secrets, final pre-execution re-check, redirect refusal. A real secrets-manager vendor and HSM/KMS remain external. | IMPLEMENTED AND TESTED for local controls; vendor/HSM integration BLOCKED BY MISSING INFRASTRUCTURE |
 | 5 | **Execution safety** — timeouts, retries, idempotency, approval gates, bypass protection | Downstream timeouts, idempotency keys, operation ledger, ambiguity reconciliation, audit-before-execution, final revocation check, supervised-task limits, repetition detection, single-use approval gates and an explicit non-retryable `retry` directive with reconcile-first ambiguity handling. Egress/bypass enforcement remains external. | IMPLEMENTED AND TESTED for code-side controls; egress BLOCKED |
 | 6 | **Audit integrity** — verifiable events, reliable persistence, external export | Per-org hash chains, separate admin chain, tamper detection, HMAC export with checkpoints, timestamp/nonce freshness, `ExportReplayGuard`, RLS. WORM storage and a customer-operated shared nonce store are external. | IMPLEMENTED AND TESTED locally; WORM/customer storage BLOCKED BY MISSING INFRASTRUCTURE |
-| 7 | **Production deployment** — PostgreSQL verification, migrations, observability, backups and recovery | Checksummed transactional migrations, health/readiness endpoints, retention, TLS, RLS policies, scoped request/decision metrics (JSON + Prometheus) and W3C trace correlation into audit. No server-PostgreSQL run, external collector, backup/restore automation or restore drill exists here. | PARTIAL / BLOCKED BY MISSING INFRASTRUCTURE |
+| 7 | **Production deployment** — PostgreSQL verification, migrations, observability, backups and recovery | Checksummed transactional migrations, health/readiness endpoints, retention, TLS, RLS policies, scoped request/decision metrics (JSON + Prometheus), W3C trace correlation into audit, a validated server-PostgreSQL run and a `pg_dump`/`pg_restore` drill in CI, a container image built and booted in CI, and starter Prometheus alerts. No external collector, no point-in-time recovery proven against a provider, and no failover. | PARTIAL / BLOCKED BY MISSING INFRASTRUCTURE |
 | 8 | **Security testing** — adversarial, cross-tenant, bypass and failure-injection tests | 126 tests cover cross-tenant admin/permission checks, malformed input, replay, audit-outage fail-closed, store outages, ambiguous provider outcomes, SDK/manifest fail-closed behavior, stdio-bridge behavior, supervision/approval, approval expiry/retention/console, real Cedar, signed decisions, retry rules, telemetry and a dedicated adversarial/bypass matrix with parser fuzzing. Continuous coverage-guided fuzzing and external pen-testing remain out of scope. | IMPLEMENTED AND TESTED for the in-repo matrix |
 | 9 | **Integration SDK** — consistent registration of protected tools | `src/sdk/` provides a fail-closed `EnforcementClient` with optional Ed25519 decision verification, `defineProtectedTool`/`protectTool`, a LangGraph-shaped node and the shared manifest descriptor. It is not a published package and has no cross-language conformance suite. | PARTIAL — reference SDK IMPLEMENTED AND TESTED; publishable/cross-language SDK NOT IMPLEMENTED |
 | 10 | **Deployment architecture** — SaaS and genuinely enforceable self-hosted models | A single self-hosted process is supported for development. There is no SaaS control plane, tenant provisioning service, or enforceable egress boundary; an agent holding its own provider credential can bypass the gateway. | NOT IMPLEMENTED / BLOCKED BY MISSING INFRASTRUCTURE |
@@ -614,10 +614,12 @@ production-readiness statement in §9.
    added Ed25519 decision verification. Packaging and cross-language support remain.*
 4. **Identity expansion.** Add user and workload principals, a delegation chain
    with explicit `act`/`may_act` semantics, and short-lived credential exchange.
-5. **Operations.** Add backup/restore automation and a restore drill, validate
-   end-to-end load, then validate all of it on real server PostgreSQL with a
-   non-superuser role. *Phase 10 added scoped metrics, trace correlation and a
-   CPU-path benchmark; external collectors, backups and restore drills remain.*
+5. **Operations.** Validate end-to-end load under concurrency, prove
+   point-in-time recovery against a managed provider, and add failover.
+   *Phase 10 added scoped metrics, trace correlation and a CPU-path benchmark;
+   the CI jobs add a real server-PostgreSQL run, a `pg_dump`/`pg_restore` drill,
+   a container smoke test and starter alert rules. External collectors, PITR and
+   failover remain.*
 6. **Adversarial testing.** Build a bypass matrix (direct provider call, MCP
    alias, HTTP smuggling, header spoofing, replay, cross-tenant ID substitution)
    and fuzz the request and policy parsers. *Phase 14 added hostile-body parser

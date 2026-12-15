@@ -48,3 +48,25 @@ jobs:
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
             ./*.zip SHA256SUMS.txt sbom.cdx.json
+
+  # Only after the gate above passes. GHCR is free for public images.
+  image:
+    name: publish container image
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${GITHUB_REF_NAME#v}"
+          docker build -t "${image}:${version}" -t "${image}:latest" .
+          docker push "${image}:${version}"
+          docker push "${image}:latest"
+          echo "published ${image}:${version}" >> "$GITHUB_STEP_SUMMARY"

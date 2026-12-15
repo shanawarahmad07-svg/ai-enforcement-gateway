@@ -1,0 +1,43 @@
+# Alert rules for the gateway.
+#
+# These are starter rules over metrics that actually exist in
+# src/observability/telemetry.ts: `aeg_requests_total`,
+# `aeg_requests_by_status{class="2xx"|"4xx"|"5xx"}`, `aeg_decisions_total`,
+# `aeg_decisions_by_reason{reason}`, and the `aeg_request_duration_ms_*` summary.
+# There is no export-batch counter, so there is deliberately no alert on one.
+#
+# `GatewayDown` is the one that matters most: it says the control is not
+# answering, and every tool call is failing closed.
+groups:
+  - name: aeg-gateway
+    rules:
+      - alert: GatewayDown
+        expr: up{job="aeg-gateway"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Enforcement gateway is not answering scrapes'
+          description: 'No successful scrape for 2 minutes. Tool calls are failing closed; check the process, the database and the secrets broker.'
+
+      - alert: ServerErrorRate
+        expr: |
+          sum(rate(aeg_requests_by_status{class="5xx"}[5m]))
+            /
+          sum(rate(aeg_requests_total[5m])) > 0.01
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'More than 1% of gateway responses are 5xx'
+          description: 'The adversarial suite asserts no 5xx on hostile input, so this indicates an infrastructure fault rather than a bad request.'
+
+      - alert: DecisionLatencyHigh
+        expr: |
+          (rate(aeg_request_duration_ms_sum[5m]) / rate(aeg_request_duration_ms_count[5m])) > 250
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Mean request handling above 250 ms'
+          description: 'The CPU path benchmarks in single-digit milliseconds. This usually means the database or the provider is slow.'

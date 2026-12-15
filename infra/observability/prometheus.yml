@@ -1,0 +1,26 @@
+# Prometheus scrape configuration for the gateway metrics endpoint.
+#
+# The endpoint requires an administrator credential with `metrics:read`, so the
+# token lives in a file readable only by the Prometheus user. Do not inline it.
+#
+# Nothing here has been run by this repository: no collector is installed and no
+# scrape has been verified. It is a reviewed starting point, and the README says
+# so.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/aeg-alerts.yml
+
+scrape_configs:
+  - job_name: aeg-gateway
+    scheme: https
+    metrics_path: /v1/admin/metrics/prometheus
+    bearer_token_file: /etc/prometheus/aeg-metrics-token
+    static_configs:
+      - targets: ['gateway.internal:4100']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance

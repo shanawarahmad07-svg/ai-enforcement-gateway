@@ -1,0 +1,10 @@
+node_modules
+.git
+.data
+.env
+*.log
+config/agents.json
+config/public-keys.json
+infra/pki
+infra/.env
+evidence

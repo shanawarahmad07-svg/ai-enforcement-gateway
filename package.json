@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "benchmark": "node scripts/benchmark.ts",
     "validate:infra": "node scripts/validate-infra.ts",
+    "backup:drill": "node scripts/pg-backup-drill.ts",
     "fuzz": "node scripts/fuzz-parsers.ts",
     "audit:show": "node src/cli/audit.ts",
     "demo": "node scripts/demo.ts",
