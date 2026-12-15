@@ -1,0 +1,49 @@
+name: Bug report
+description: Something behaved differently from the documented contract
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security vulnerability here. Use the repository's
+        **Security** tab, then **Report a vulnerability** - see `SECURITY.md`.
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+      description: Output of `git rev-parse HEAD`, or the release tag.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Quote the README, docs or policy that says so, if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the response body and the `reason_code`, with secrets removed.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest reproduction
+      description: The request, script or test command. A failing test is worth more than a description.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Local PGlite, no Docker
+        - Local with docker compose infra
+        - GitHub Actions
+        - Deployed on a VM
+        - Other
+    validations:
+      required: true

@@ -210,7 +210,8 @@ printf 'AUDIT_EXPORT_SECRET=%s\n' "$(cat "$SECRETS_DIR/AUDIT_EXPORT_SECRET")" >>
 chmod 600 "$ENV_FILE"
 
 cat > "$APP_ROOT/gateway.env" <<EOF
-# Production-profile gateway environment. Start with:
+# Production-profile gateway environment. Started by aeg-gateway.service;
+# run it by hand for a one-off check with:
 #   sudo -u $APP_USER env \$(cat /opt/aeg/gateway.env) node /opt/aeg/app/src/server.ts
 APP_ENV=production
 GATEWAY_HOST=127.0.0.1
@@ -252,12 +253,13 @@ chmod 600 "$APP_ROOT/issuer.env"
 chown "$APP_USER:$APP_USER" "$APP_ROOT/gateway.env" "$APP_ROOT/issuer.env"
 
 log "systemd services"
+# write_unit <name> <description> <entry> <rw path> <env file> [extra After=]
 write_unit() {
-  local name="$1" description="$2" entry="$3" rw_path="$4"
+  local name="$1" description="$2" entry="$3" rw_path="$4" env_file="$5" after="${6:-network-online.target}"
   cat > "/etc/systemd/system/$name.service" <<EOF
 [Unit]
 Description=$description
-After=network-online.target
+After=$after
 Wants=network-online.target
 
 [Service]
@@ -265,7 +267,7 @@ Type=simple
 User=$APP_USER
 Group=$APP_USER
 WorkingDirectory=$APP_DIR
-EnvironmentFile=$ENV_FILE
+EnvironmentFile=$env_file
 ExecStart=$(command -v node) $APP_DIR/$entry
 Restart=on-failure
 RestartSec=2
@@ -291,11 +293,17 @@ ReadWritePaths=$rw_path
 WantedBy=multi-user.target
 EOF
 }
-write_unit aeg-secrets-broker "AI Enforcement Gateway secrets broker" "infra/secrets-broker/server.mjs" "$DATA_DIR"
-write_unit aeg-signer-http "AI Enforcement Gateway permission signer" "infra/signer-http/server.mjs" "$DATA_DIR"
-write_unit aeg-audit-receiver "AI Enforcement Gateway audit export receiver" "infra/audit-receiver/server.mjs" "$INBOX_DIR"
+write_unit aeg-secrets-broker "AI Enforcement Gateway secrets broker" "infra/secrets-broker/server.mjs" "$DATA_DIR" "$ENV_FILE"
+write_unit aeg-signer-http "AI Enforcement Gateway permission signer" "infra/signer-http/server.mjs" "$DATA_DIR" "$ENV_FILE"
+write_unit aeg-audit-receiver "AI Enforcement Gateway audit export receiver" "infra/audit-receiver/server.mjs" "$INBOX_DIR" "$ENV_FILE"
+# The gateway itself is supervised too: it is the control, so an unattended
+# crash must not leave the host silently unprotected.
+write_unit aeg-issuer "AI Enforcement Gateway issuer" "src/issuerServer.ts" "$DATA_DIR" \
+  "$APP_ROOT/issuer.env" "network-online.target aeg-signer-http.service"
+write_unit aeg-gateway "AI Enforcement Gateway" "src/server.ts" "$DATA_DIR" \
+  "$APP_ROOT/gateway.env" "network-online.target postgresql.service aeg-secrets-broker.service"
 systemctl daemon-reload
-systemctl enable --now aeg-secrets-broker aeg-signer-http aeg-audit-receiver >/dev/null 2>&1 \
+systemctl enable --now aeg-secrets-broker aeg-signer-http aeg-audit-receiver aeg-issuer aeg-gateway >/dev/null 2>&1 \
   || warn "one or more services failed to start; inspect with: systemctl status aeg-*"
 
 log "Firewall"
@@ -310,10 +318,12 @@ cat <<EOF
 
 Next steps, in order:
 
-  1. Start PostgreSQL:
+  1. Start PostgreSQL, then (re)start the gateway:
        printf 'PG_ADMIN_PASSWORD=%s\n' "\$(cat $SECRETS_DIR/PG_ADMIN_PASSWORD)" > $APP_ROOT/infra.env
        chmod 600 $APP_ROOT/infra.env
        cd $APP_ROOT/app && sudo docker compose -f infra/docker-compose.infra.yml --env-file $APP_ROOT/infra.env up -d
+       sudo systemctl restart aeg-gateway
+       sudo systemctl status aeg-gateway --no-pager
 
   2. Run every reachable check (the pg check needs the admin URL):
        sudo -u $APP_USER env HOME=/home/$APP_USER \\

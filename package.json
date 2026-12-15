@@ -2,6 +2,7 @@
   "name": "ai-enforcement-gateway",
   "version": "0.10.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Phase 10 of the AI Enforcement Gateway: real Cedar policy evaluation with signed decisions and explicit retry guidance, on top of the Phase 9 operator console, approval lifecycle and Phase 8 supervision, plus scoped identities, signed requests and permissions, idempotency, hash-chained audit and production hardening.",
   "engines": {

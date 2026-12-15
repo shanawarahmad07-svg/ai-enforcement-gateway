@@ -601,6 +601,18 @@ Security scanning: CodeQL (`security-extended`) runs on every push to `main` and
 weekly; Dependabot opens grouped updates for npm and GitHub Actions. Neither is
 an independent review.
 
+### Operating, restoring and rotating
+
+`docs/OPERATIONS.md` is the runbook: health and readiness semantics, the five
+systemd units, credential and pepper rotation with the exact admin calls, issuer
+key retire/revoke order, the decision-signing key swap, reconciling `UNKNOWN`
+outcomes, and a restore that starts from a `pg_dump` archive. `CONTRIBUTING.md`
+has the review bar and `CHANGELOG.md` the release history.
+
+Containers: `Dockerfile` builds a Node 24 slim image with production
+dependencies only, runs as uid 10001 and answers `/healthz`; every push builds
+and boots it. A tag also publishes it to GHCR next to the zip.
+
 ---
 
 ## Validating the blocked items
