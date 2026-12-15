@@ -579,6 +579,25 @@ Infrastructure evidence comes from `scripts/validate-infra.ts`, which writes
 `evidence/fuzz.txt` records a randomized parser run. `evidence/infra-pg-ci.txt`
 is the server PostgreSQL result committed by the GitHub Actions run itself.
 
+### Releasing
+
+Push a tag; the release workflow is the gate.
+
+```bash
+git tag -a v0.10.0 -m "0.10.0"
+git push origin v0.10.0
+```
+
+`.github/workflows/release.yml` re-runs the type check and the full suite on the
+tagged commit, then builds the archive with `git archive` (tracked files only,
+so secrets and `node_modules` cannot be published by mistake), writes
+`SHA256SUMS.txt`, generates a CycloneDX SBOM with `npm sbom`, and creates the
+GitHub release. If the tests fail, no release is created.
+
+Security scanning: CodeQL (`security-extended`) runs on every push to `main` and
+weekly; Dependabot opens grouped updates for npm and GitHub Actions. Neither is
+an independent review.
+
 ---
 
 ## Validating the blocked items
