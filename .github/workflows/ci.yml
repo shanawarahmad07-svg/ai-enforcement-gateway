@@ -79,14 +79,29 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Ensure matching PostgreSQL client tools
+      - name: Ensure a PostgreSQL client new enough to dump the server
         run: |
-          # pg_dump refuses to dump a newer server, so pin the client to 16.
-          if ! pg_dump --version 2>/dev/null | grep -q ' 16\.'; then
+          # pg_dump refuses to dump a server with a newer major version, so the
+          # client must be >= 16. Runners vary: try the versioned package first,
+          # then the distro default, and fail loudly rather than skipping.
+          client_major() {
+            pg_dump --version 2>/dev/null | sed -n 's/.* \([0-9][0-9]*\)\..*/\1/p' | head -n 1
+          }
+          major=$(client_major)
+          if [ -z "$major" ] || [ "$major" -lt 16 ]; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq postgresql-client-16
+            for pkg in postgresql-client-16 postgresql-client-17 postgresql-client-18 postgresql-client; do
+              sudo apt-get install -y -qq "$pkg" >/dev/null 2>&1 || continue
+              major=$(client_major)
+              if [ -n "$major" ] && [ "$major" -ge 16 ]; then break; fi
+            done
           fi
           pg_dump --version
+          major=$(client_major)
+          if [ -z "$major" ] || [ "$major" -lt 16 ]; then
+            echo "no PostgreSQL client >= 16 available on this runner" >&2
+            exit 1
+          fi
       - run: node scripts/validate-infra.ts pg
       - name: Backup and restore drill
         run: node scripts/pg-backup-drill.ts
@@ -211,6 +226,11 @@ jobs:
         run: docker build -t aeg:ci .
       - name: Boot it and probe /healthz
         run: |
+          # The image deliberately contains no trusted issuer keys and no
+          # secrets: a deployment mounts those. Generate a throwaway key so the
+          # boot test exercises a real, non-empty configuration.
+          openssl genpkey -algorithm ed25519 -out /tmp/ci-issuer.pem 2>/dev/null
+          pub=$(openssl pkey -in /tmp/ci-issuer.pem -pubout -outform DER | base64 -w0)
           docker run -d --name aeg-ci -p 4180:4100 \
             -e APP_ENV=development \
             -e GATEWAY_HOST=0.0.0.0 \
@@ -218,6 +238,7 @@ jobs:
             -e GMAIL_MOCK_URL=http://127.0.0.1:4101 \
             -e GMAIL_MOCK_TOKEN=ci-only-token-not-a-secret \
             -e CREDENTIAL_PEPPER="$(openssl rand -hex 32)" \
+            -e PERMISSION_PUBLIC_KEYS="{\"ci-issuer\":\"$pub\"}" \
             aeg:ci
           ok=0
           for i in $(seq 1 60); do
@@ -228,6 +249,15 @@ jobs:
           if [ "$ok" != "1" ]; then echo "container never became healthy"; exit 1; fi
           cat /tmp/health.json
           grep -q '"phase"' /tmp/health.json
+          # Readiness proves the database opened and migrations ran, not just
+          # that the process is up.
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4180/readyz > /tmp/ready.json; then ok=1; break; fi
+            sleep 2
+          done
+          cat /tmp/ready.json || true
+          if [ "$ok" != "1" ]; then echo "container never became ready"; exit 1; fi
       - name: Clean up
         if: always()
         run: docker rm -f aeg-ci || true
