@@ -8,7 +8,7 @@ Two routes, both free:
 
 | Route | Cost | What it closes |
 |---|---|---|
-| **A. GitHub Actions** (no account beyond GitHub) | $0 | Server PostgreSQL 16 + migrations + non-superuser role + enforced RLS; sidecars; mTLS; parser fuzzing — on every push, archived as artifacts |
+| **A. GitHub Actions** (no account beyond GitHub) | $0 | Server PostgreSQL (major matched to the runner's `pg_dump`) + migrations + non-superuser role + enforced RLS + backup/restore drill; sidecars; mTLS; parser fuzzing — on every push |
 | **B. One Always-Free VM** (Oracle Cloud) | $0 | The same, plus a long-lived host where the gateway, PostgreSQL, Vault, a TLS proxy, SoftHSM and rclone→R2 keep running so you can drive the real AI hosts against it |
 
 What neither route can give you for free: a hardware HSM, a paid penetration
@@ -24,14 +24,22 @@ and RLS policies survive a restore into a second empty database.
 public at `github.com/shanawarahmad07-svg/ai-enforcement-gateway`; every push
 runs:
 
-- `postgres-rls` starts a `postgres:16` **service container**, exports
-  `PG_ADMIN_URL`, and runs `node scripts/validate-infra.ts pg`. It creates a
-  `gateway_owner` and a `gateway_app` role (the latter `NOBYPASSRLS`), runs every
-  migration through the `pg` adapter, then proves that a pinned tenant sees only
-  its own rows and that cross-tenant `UPDATE`/`DELETE` affect zero rows.
-  On success it commits the result to `evidence/infra-pg-ci.txt` with `[skip ci]`
-  so the proof is readable without a login: 11/11 checks passed on PostgreSQL
-  16.16.
+- `postgres-rls` starts a `postgres:<major>` **container** whose major matches
+  the runner's `pg_dump` (hosted runner images change Ubuntu and the preinstalled
+  PostgreSQL client; a newer `pg_dump` emits `SET transaction_timeout = 0`, which
+  an older server rejects), exports `PG_ADMIN_URL`, and runs
+  `node scripts/validate-infra.ts pg` and `node scripts/pg-backup-drill.ts`. It
+  creates a `gateway_owner` and a `gateway_app` role (the latter `NOBYPASSRLS`),
+  runs every migration through the `pg` adapter, then proves that a pinned tenant
+  sees only its own rows and that cross-tenant `UPDATE`/`DELETE` affect zero
+  rows; the drill then dumps the source database, restores it into a second empty
+  database and compares checksums, rows, RLS flags and policy counts.
+  The result is committed so the proof is readable without a login:
+  `evidence/infra-pg-ci.txt` (11/11 checks) and `evidence/infra-backup-ci.txt`
+  (8/8 checks), with the client/server versions in
+  `evidence/infra-pg-setup-ci.txt`. Checked-out local evidence files are deleted
+  before the run so a skipped step records "NO EVIDENCE FILE" instead of
+  committing stale local output as CI output.
 - `infra-local` runs the secrets broker, the HTTP signer, the audit receiver, the
   mTLS listener and a syntax check of the egress template.
 - `fuzz-smoke` runs 5,000 randomized parser iterations.
@@ -177,7 +185,7 @@ and DNS exfiltration.
 
 | Check | PASS means |
 |---|---|
-| adapter talks to a real server | the connection is PostgreSQL 16, not PGlite |
+| adapter talks to a real server | the connection is a server PostgreSQL (major >= 16), not PGlite |
 | application role is not a superuser and cannot bypass RLS | `current_user` is `gateway_app` with `is_superuser=off`, `rolbypassrls=false` |
 | RLS is enabled and forced on every tenant table | `relrowsecurity` and `relforcerowsecurity` are both true |
 | unpinned context is permissive by design | documented behaviour: global admin paths see all rows |
@@ -232,8 +240,12 @@ Creates two throwaway databases, migrates the source with the same code the
 gateway uses, seeds a row, dumps it (`pg_dump --format=custom`), restores into the
 second database (`pg_restore --exit-on-error`), then compares migration
 checksums, the seeded row, table count, RLS flags and policy count. Writes
-`evidence/infra-backup.txt`; without `PG_ADMIN_URL` it reports SKIP. CI runs it on
-PostgreSQL 16 and commits the result as `evidence/infra-backup-ci.txt`.
+`evidence/infra-backup.txt`; without `PG_ADMIN_URL` it reports SKIP. CI runs it
+against the same PostgreSQL container as the `pg` check and commits the result as
+`evidence/infra-backup-ci.txt`; the tool and server versions are recorded in the
+evidence header. `pg_dump`/`pg_restore` must share the server's major: a 17.2
+client against a 16.4 server fails with `unrecognized configuration parameter
+"transaction_timeout"`, reproduced in `evidence/infra-backup-mismatch.txt`.
 
 It proves a logical backup and restore. It does not prove WAL archiving,
 point-in-time recovery, off-site retention, or a restore into another cluster.

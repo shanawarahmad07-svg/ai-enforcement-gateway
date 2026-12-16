@@ -151,17 +151,20 @@ asserted.
   audit-export receiver that imports the repo's own verifier, a Caddy profile for
   proxy TLS termination, an idempotent `provision-ubuntu.sh` and an R2
   object-lock sync script.
-- **CI** — `.github/workflows/ci.yml` runs the `pg` checks against a
-  `postgres:16` service container, the sidecar/mTLS checks, a 5,000-iteration
-  fuzz smoke and uploads the evidence. `fuzz-nightly.yml` runs four seeds at
-  50,000 iterations.
+- **CI** — `.github/workflows/ci.yml` starts a `postgres:<major>` container
+  whose major matches the runner's `pg_dump` (hosted runner images change
+  Ubuntu and with it the preinstalled PostgreSQL client), runs the `pg` checks
+  and the backup/restore drill against it, runs the sidecar/mTLS checks and a
+  5,000-iteration fuzz smoke, and commits the evidence. `fuzz-nightly.yml` runs
+  four seeds at 50,000 iterations.
 - **`scripts/fuzz-parsers.ts`** — randomized (not coverage-guided) fuzzing of
   `validateSendEmailRequest`, `validatePermissionPayload`, `evaluateSendEmail`
   and `canonicalJson`, with the failing input and seed written to
   `evidence/fuzz-failure.json`.
 
-Status: **IMPLEMENTED AND TESTED** for `pg` in CI (PostgreSQL 16.16, 11/11
-checks, `evidence/infra-pg-ci.txt`), and for `secrets`, `signer`,
+Status: **IMPLEMENTED AND TESTED** for `pg` in CI (server PostgreSQL matched to
+the runner's `pg_dump`, 11/11 checks, `evidence/infra-pg-ci.txt`, versions in
+`evidence/infra-pg-setup-ci.txt`), and for `secrets`, `signer`,
 `audit-export`, `mtls` and 10,000 fuzz iterations
 (`evidence/infra-secrets.txt`, `infra-signer.txt`, `infra-audit-export.txt`,
 `infra-mtls.txt`, `fuzz.txt`). The `pg` check could not run on this machine (no
@@ -372,7 +375,7 @@ This evidence covers the exact `send_email` paths through the gateway. It is **n
 ## 4. Technical decisions
 
 1. **TypeScript on Node.js 24+, executed directly.** `tsc --noEmit` for checking; no transpile/build step.
-2. **PostgreSQL everywhere.** PGlite for the test suite; `pg` adapter for `DATABASE_URL`. Server PostgreSQL 16.16 is exercised by the CI `postgres-rls` job, which applies the migrations and asserts forced RLS on a `NOBYPASSRLS` role.
+2. **PostgreSQL everywhere.** PGlite for the test suite; `pg` adapter for `DATABASE_URL`. Server PostgreSQL is exercised by the CI `postgres-rls` job, which applies the migrations and asserts forced RLS on a `NOBYPASSRLS` role.
 3. **Opaque self-identifying tokens.** `aeg_`/`adm_` + credential UUID + 256-bit secret. The UUID enables indexed lookup; the peppered hash is still compared in constant time. No JWT complexity or third-party identity platform.
 4. **Signed permissions remain the authorization source.** Agents send only a `permission_id`; they cannot mint or alter permission content.
 5. **Issuer private key remains outside the gateway.** The gateway holds only public keys. The optional issuer service improves separation, and the remote-signer interface lets a real HSM/KMS hold the key.
@@ -402,7 +405,7 @@ This section is the narrative risk summary.
 
 1. **Bearer mode remains replayable and is still a development default.** Production forces signed requests, but migration to signed requests is an operator responsibility for non-production deployments.
 2. **Credential expiry is enforced in production and defaults on globally**, but an operator can still issue a credential with a long TTL up to 365 days.
-3. **Tenant isolation is enforced by application checks and, in the store paths that pin a tenant, PostgreSQL RLS.** The policies are validated on PGlite with a non-superuser role and on real server PostgreSQL 16 in CI (`gateway_app` is not a superuser, `NOBYPASSRLS`, and a pinned tenant cannot read or write another tenant's rows).
+3. **Tenant isolation is enforced by application checks and, in the store paths that pin a tenant, PostgreSQL RLS.** The policies are validated on PGlite with a non-superuser role and on real server PostgreSQL in CI (`gateway_app` is not a superuser, `NOBYPASSRLS`, and a pinned tenant cannot read or write another tenant's rows).
 4. **The bootstrap administrator can mint unlimited credentials until it is removed.** Production caps its lifetime at 1 hour; `bootstrap:remove` revokes it, but running that tool and clearing `ADMIN_BOOTSTRAP_TOKEN` remain operator actions.
 5. **IP allow-listing is optional.** Empty lists mean no restriction. IPv4 and IPv6 exact/CIDR matching is implemented.
 6. **Revocation is checked at authorization time and re-checked immediately before the side effect.** A request already dispatched to the provider when revocation lands cannot be cancelled; there is no in-flight cancellation.
@@ -432,7 +435,7 @@ This section is the narrative risk summary.
 21. **The SDK is a reference client, not a published package.** It validates the decision shape, can verify the gateway's Ed25519 signature when configured, and fails closed; there is no cross-language conformance suite, and there is no HTTP middleware or reverse-proxy mode.
 22. **LangGraph integration is shape-compatible only.** It is a `(state) => stateUpdate` function with no `@langchain/langgraph` dependency, so a real graph integration must be exercised in the customer's runtime.
 23. **MCP is request/response JSON-RPC over HTTP plus the stdio bridge.** There is no Streamable HTTP/SSE transport, resources/prompts surface or full conformance suite.
-24. **RLS is validated on server PostgreSQL 16 in CI, not on a customer's cluster.** Policies are permissive when no tenant is pinned and superusers bypass them, so production must connect as a non-superuser role. The CI job asserts `superuser=off`, `rolbypassrls=false`, forced RLS on all seven tenant tables, and cross-tenant `UPDATE`/`DELETE` affecting zero rows (`evidence/infra-pg-ci.txt`); a customer's ownership, connection-pool and replica model still needs its own run.
+24. **RLS is validated on server PostgreSQL in CI, not on a customer's cluster.** Policies are permissive when no tenant is pinned and superusers bypass them, so production must connect as a non-superuser role. The CI job asserts `superuser=off`, `rolbypassrls=false`, forced RLS on all seven tenant tables, and cross-tenant `UPDATE`/`DELETE` affecting zero rows (`evidence/infra-pg-ci.txt`); a customer's ownership, connection-pool and replica model still needs its own run.
 25. **The 126-test suite runs on PGlite; the `pg` adapter is exercised separately.** Migrations, checksum verification, `NOBYPASSRLS` role behavior and RLS are covered by the CI `postgres-rls` job (11/11 checks), not by the test suite, and connection-pool behavior under concurrency is not load-tested.
 26. **Operation and audit growth is only partially bounded.** Retention purges derived records; audit history grows by design.
 27. **The benchmark covers only the CPU-bound path.** `npm run benchmark` measures Cedar evaluation, audit hashing, decision signing and permission verification; it does not measure PGlite, sockets, the provider or server PostgreSQL.
@@ -491,7 +494,7 @@ This section is the narrative risk summary.
 - Production readiness, high availability or multi-region durability.
 - Cedar policy enforcement is tested for `send_email`, but there is no policy authoring UI, hot reload or multi-tool policy set; there is still no end-user admin UI.
 - End-user login, a self-service approval dashboard, delegated approvers or objective inference.
-- RLS validated against a customer's own PostgreSQL ownership, connection-pool and replica model, or complete RLS coverage of every table and query path (the policies themselves are validated on PostgreSQL 16 in CI).
+- RLS validated against a customer's own PostgreSQL ownership, connection-pool and replica model, or complete RLS coverage of every table and query path (the policies themselves are validated on server PostgreSQL in CI).
 
 ---
 

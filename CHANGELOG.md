@@ -3,7 +3,7 @@
 All notable changes. This project is pre-1.0 and says so everywhere else; this
 file is no exception.
 
-## 0.10.0 - 2026-12-15
+## 0.10.0 - 2026-12-16
 
 ### Enforcement
 
@@ -24,13 +24,19 @@ file is no exception.
 
 - `scripts/validate-infra.ts`: `pg`, `secrets`, `signer`, `audit-export`, `mtls`,
   `pki`. A missing dependency reports SKIP, never a pass.
-- Server PostgreSQL 16.16 validated in CI: six migrations through the `pg`
-  adapter, checksum verification, `gateway_app` is not a superuser and is
-  `NOBYPASSRLS`, forced RLS on seven tenant tables, cross-tenant `UPDATE`/`DELETE`
-  affecting zero rows. Evidence: `evidence/infra-pg-ci.txt`.
+- Server PostgreSQL validated in CI: six migrations through the `pg` adapter,
+  checksum verification, `gateway_app` is not a superuser and is `NOBYPASSRLS`,
+  forced RLS on seven tenant tables, cross-tenant `UPDATE`/`DELETE` affecting zero
+  rows. The CI job pairs the server image with the runner's `pg_dump` major
+  (PostgreSQL 18.7 server with matching `pg_dump`/`pg_restore` 18.7 in the
+  recorded run). Evidence: `evidence/infra-pg-ci.txt`, versions in
+  `evidence/infra-pg-setup-ci.txt`.
 - Backup and restore drill on real PostgreSQL: `pg_dump --format=custom`,
   `pg_restore` into a second database, then migration checksums, seeded rows, RLS
-  flags and policy counts compared. Evidence: `evidence/infra-backup-ci.txt`.
+  flags and policy counts compared. Evidence: `evidence/infra-backup-ci.txt`; a
+  client/server major mismatch failing the restore is reproduced in
+  `evidence/infra-backup-mismatch.txt`, and the local Windows/PostgreSQL 17 run
+  is in `evidence/infra-backup.txt`.
 - Randomised parser fuzzing (`scripts/fuzz-parsers.ts`), 10,000 iterations
   locally, 5,000 per CI run, four seeds nightly.
 
