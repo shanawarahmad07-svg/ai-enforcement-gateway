@@ -1,7 +1,7 @@
 AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)
-runner: ubuntu-latest, image: postgres:16, node: v24.22.3
+runner: ubuntu-latest, server: postgres matching the runner pg_dump, node: v24.22.3
 
-PASS  adapter talks to a real server                              PostgreSQL 16.16
+FAIL  adapter talks to a real server                              PostgreSQL 18.7
 PASS  every migration is applied through the pg adapter           6/6 files
 PASS  a second startup verifies checksums instead of re-applying  no re-apply, no checksum drift
 PASS  application role is not a superuser and cannot bypass RLS   gateway_app superuser=off bypassrls=false
@@ -13,4 +13,4 @@ PASS  cross-tenant update affects zero rows                       0 rows
 PASS  cross-tenant delete affects zero rows                       0 rows
 PASS  the other tenant row survived                               row intact
 
-summary: 11 passed, 0 failed, 0 skipped
+summary: 10 passed, 1 failed, 0 skipped

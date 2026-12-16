@@ -1,8 +1,4 @@
 AI Enforcement Gateway infrastructure validation - backup/restore (GitHub Actions)
-runner: ubuntu-latest, image: postgres:16, node: v24.22.3
+runner: ubuntu-latest, server: postgres matching the runner pg_dump, node: v24.22.3
 
-PASS  migrations applied to the source database                  6 files
-PASS  pg_dump produced a custom-format archive                   38791 bytes
-FAIL  the drill completed without an exception                   Error: Command failed: pg_restore --no-owner --no-privileges --exit-on-error --dbname postgres://postgres:ci-postgres-password@127.0.0.1:5432/aeg_drill_dst_6e1b8b /tmp/aeg-backup-QTWSq8/dump.pgc pg_restore: error: could not execute query: ERROR: unrecognized configuration parameter "transaction_timeout" Command was: SET transaction_timeout = 0;
-
-summary: 2 passed, 1 failed
+NO EVIDENCE FILE: evidence/infra-backup.txt was not written
