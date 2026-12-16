@@ -131,15 +131,25 @@ jobs:
       # The volatile header (timestamp, hostname) is replaced with a stable one
       # so a commit only happens when the actual result changes.
       - name: Record evidence in the repository
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+        # Failures are recorded as well: job logs need authentication, so a
+        # failing drill is only diagnosable in public if its evidence lands
+        # in-tree like a passing one.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
         run: |
           normalize() {
-            { echo "$3"; echo "runner: ubuntu-latest, image: postgres:16, node: $(node --version)"; echo; tail -n +6 "$1"; } > "$2"
+            {
+              echo "$3"
+              echo "runner: ubuntu-latest, image: postgres:16, node: $(node --version)"
+              echo
+              if [ -f "$1" ]; then tail -n +6 "$1"; else echo "NO EVIDENCE FILE: $1 was not written"; fi
+            } > "$2"
           }
           normalize evidence/infra-pg.txt evidence/infra-pg-ci.txt \
             "AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)"
           normalize evidence/infra-backup.txt evidence/infra-backup-ci.txt \
             "AI Enforcement Gateway infrastructure validation - backup/restore (GitHub Actions)"
+          status="passed"
+          if grep -q '^FAIL' evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt; then status="failed"; fi
           git config user.name "aeg-ci"
           git config user.email "aeg-ci@users.noreply.github.com"
           git add evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt
@@ -147,7 +157,7 @@ jobs:
             echo "evidence unchanged"
             exit 0
           fi
-          git commit -m "Record PostgreSQL and backup/restore evidence from CI run ${GITHUB_RUN_ID} (${GITHUB_SHA:0:7}) [skip ci]"
+          git commit -m "Record PostgreSQL and backup/restore evidence (${status}) from CI run ${GITHUB_RUN_ID} (${GITHUB_SHA:0:7}) [skip ci]"
           git push
 
   # Sidecars that need no external account: secrets broker, HTTP signer, audit
