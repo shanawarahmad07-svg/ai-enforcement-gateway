@@ -72,6 +72,26 @@ async function adminExec(url: string, sql: string): Promise<void> {
   }
 }
 
+async function adminScalar(url: string, sql: string): Promise<string> {
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    const result = await client.query(sql);
+    const row = result.rows[0] as Record<string, unknown> | undefined;
+    return row ? String(Object.values(row)[0]) : 'unknown';
+  } finally {
+    await client.end();
+  }
+}
+
+function toolVersion(binary: string): string {
+  try {
+    return execFileSync(binary, ['--version'], { encoding: 'utf8' }).trim();
+  } catch (error) {
+    return `unavailable (${String(error).slice(0, 80)})`;
+  }
+}
+
 async function main(): Promise<number> {
   const adminUrl = process.env.PG_ADMIN_URL;
   if (!adminUrl) {
@@ -91,6 +111,14 @@ async function main(): Promise<number> {
   header();
 
   try {
+    // Record both sides of the pair: a newer pg_dump can emit settings the
+    // server rejects (pg_dump 17+ writes SET transaction_timeout = 0, which a
+    // PostgreSQL 16 server does not know).
+    lines.push(`pg_dump: ${toolVersion('pg_dump')}`);
+    lines.push(`pg_restore: ${toolVersion('pg_restore')}`);
+    lines.push(`server: PostgreSQL ${await adminScalar(adminUrl, 'SHOW server_version')}`);
+    lines.push('');
+
     await adminExec(adminUrl, `DROP DATABASE IF EXISTS ${source}`);
     await adminExec(adminUrl, `DROP DATABASE IF EXISTS ${target}`);
     await adminExec(adminUrl, `CREATE DATABASE ${source}`);

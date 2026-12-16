@@ -79,27 +79,29 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Ensure a PostgreSQL client new enough to dump the server
+      - name: Pin a PostgreSQL 16 client that matches the server
         run: |
-          # pg_dump refuses to dump a server with a newer major version, so the
-          # client must be >= 16. Runners vary: try the versioned package first,
-          # then the distro default, and fail loudly rather than skipping.
+          # The service container is postgres:16. pg_dump refuses a newer server,
+          # and a newer pg_dump emits settings a 16 server rejects (pg_dump 17+
+          # writes "SET transaction_timeout = 0"). Runners may ship a newer
+          # client, so require major 16 exactly and put its binaries first.
           client_major() {
-            pg_dump --version 2>/dev/null | sed -n 's/.* \([0-9][0-9]*\)\..*/\1/p' | head -n 1
+            "$1" --version 2>/dev/null | sed -n 's/.* \([0-9][0-9]*\)\..*/\1/p' | head -n 1
           }
-          major=$(client_major)
-          if [ -z "$major" ] || [ "$major" -lt 16 ]; then
+          if [ "$(client_major pg_dump)" != "16" ]; then
             sudo apt-get update -qq
-            for pkg in postgresql-client-16 postgresql-client-17 postgresql-client-18 postgresql-client; do
-              sudo apt-get install -y -qq "$pkg" >/dev/null 2>&1 || continue
-              major=$(client_major)
-              if [ -n "$major" ] && [ "$major" -ge 16 ]; then break; fi
-            done
+            sudo apt-get install -y -qq postgresql-client-16
+          fi
+          PG16_BIN=$(dirname "$(ls /usr/lib/postgresql/16/bin/pg_dump 2>/dev/null | head -n 1)" 2>/dev/null || true)
+          if [ -n "$PG16_BIN" ] && [ -x "$PG16_BIN/pg_dump" ]; then
+            echo "$PG16_BIN" >> "$GITHUB_PATH"
+            export PATH="$PG16_BIN:$PATH"
           fi
           pg_dump --version
-          major=$(client_major)
-          if [ -z "$major" ] || [ "$major" -lt 16 ]; then
-            echo "no PostgreSQL client >= 16 available on this runner" >&2
+          pg_restore --version
+          major=$(client_major pg_dump)
+          if [ "$major" != "16" ]; then
+            echo "need a PostgreSQL 16 pg_dump (matches the postgres:16 server); found major '${major:-none}' on PATH" >&2
             exit 1
           fi
       - run: node scripts/validate-infra.ts pg

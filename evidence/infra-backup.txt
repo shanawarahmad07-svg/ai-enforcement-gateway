@@ -1,11 +1,15 @@
 AI Enforcement Gateway infrastructure validation - backup/restore
-generated: 2026-12-16T13:30:22.581Z
+generated: 2026-12-16T15:16:19.969Z
 node: v24.24.0 platform: win32 x64
 host: DESKTOP-UN2OR91
 
+pg_dump: pg_dump (PostgreSQL) 17.2
+pg_restore: pg_restore (PostgreSQL) 17.2
+server: PostgreSQL 17.12
+
 PASS  migrations applied to the source database                  6 files
-PASS  pg_dump produced a custom-format archive                   52958 bytes
-PASS  pg_restore completed into a second empty database          aeg_drill_dst_d2ad8b
+PASS  pg_dump produced a custom-format archive                   52960 bytes
+PASS  pg_restore completed into a second empty database          aeg_drill_dst_fee90b
 PASS  restored migration checksums match the source              6 files
 PASS  the seeded row survived the round trip                     count=3
 PASS  row-level security is still enabled and forced after restore 7 tables
