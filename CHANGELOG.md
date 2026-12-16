@@ -3,6 +3,19 @@
 All notable changes. This project is pre-1.0 and says so everywhere else; this
 file is no exception.
 
+## 0.10.1 - 2026-12-16
+
+### Fixed
+
+- Release workflow container publish. In the v0.10.0 run the gate and release
+  assets succeeded, but GHCR accepted every layer and the image manifest and
+  then rejected the tagged index PUT, leaving one untagged package version and
+  no `0.10.0`/`latest` tag. The image job now builds with Buildx as a single
+  `linux/amd64` image manifest without the provenance/SBOM attestation index,
+  retries the push up to three times (already-uploaded layers are reused), and
+  inspects both published tags before reporting success. Application code and
+  enforcement behavior are unchanged from 0.10.0.
+
 ## 0.10.0 - 2026-12-16
 
 ### Enforcement

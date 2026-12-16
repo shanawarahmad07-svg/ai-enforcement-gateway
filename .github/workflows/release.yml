@@ -54,7 +54,7 @@ jobs:
     name: publish container image
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
       packages: write
@@ -64,9 +64,37 @@ jobs:
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Build and push
         run: |
+          set -euo pipefail
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           version="${GITHUB_REF_NAME#v}"
-          docker build -t "${image}:${version}" -t "${image}:latest" .
-          docker push "${image}:${version}"
-          docker push "${image}:latest"
-          echo "published ${image}:${version}" >> "$GITHUB_STEP_SUMMARY"
+          # Push one linux/amd64 image manifest under both tags, without the
+          # provenance/SBOM attestation index: the v0.10.0 run had GHCR accept
+          # every layer and the image manifest, then reject the tagged index
+          # PUT, leaving only an untagged version. A retry is safe because the
+          # layer uploads are content-addressed and already present.
+          docker buildx create --name aeg-push --driver docker-container --use
+          docker buildx inspect --bootstrap
+          published=0
+          for attempt in 1 2 3; do
+            echo "buildx push attempt ${attempt}"
+            if docker buildx build \
+              --platform linux/amd64 \
+              --provenance=false \
+              --sbom=false \
+              -t "${image}:${version}" \
+              -t "${image}:latest" \
+              --push .; then
+              published=1
+              break
+            fi
+            sleep 15
+          done
+          if [ "${published}" != "1" ]; then
+            echo "ERROR: image push failed after 3 attempts" >&2
+            exit 1
+          fi
+          # Fail loudly unless both tags are actually resolvable in the registry.
+          docker buildx imagetools inspect "${image}:${version}" | tee /tmp/image.txt
+          docker buildx imagetools inspect "${image}:latest" | tee /tmp/image-latest.txt
+          digest=$(sed -n 's/^Digest: *//p' /tmp/image.txt | head -n 1)
+          echo "published ${image}:${version} (${digest}) and ${image}:latest" >> "$GITHUB_STEP_SUMMARY"

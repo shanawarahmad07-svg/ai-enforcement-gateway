@@ -148,8 +148,8 @@ then, treat a backup as unproven infrastructure rather than a recovery plan.
 ## Release and rollback
 
 ```sh
-git tag -a v0.10.0 -m "0.10.0"
-git push origin v0.10.0
+git tag -a v0.10.1 -m "0.10.1"
+git push origin v0.10.1
 ```
 
 The tag re-runs typecheck and the full suite, then publishes the zip,

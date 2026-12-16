@@ -587,8 +587,8 @@ results committed by the GitHub Actions run itself.
 Push a tag; the release workflow is the gate.
 
 ```bash
-git tag -a v0.10.0 -m "0.10.0"
-git push origin v0.10.0
+git tag -a v0.10.1 -m "0.10.1"
+git push origin v0.10.1
 ```
 
 `.github/workflows/release.yml` re-runs the type check and the full suite on the
