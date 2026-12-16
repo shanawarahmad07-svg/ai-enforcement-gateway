@@ -58,18 +58,12 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: ci-postgres-password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
+    # The server and the runner's pg_dump must share a major version: an older
+    # client refuses a newer server, and a newer client emits settings an older
+    # server rejects (pg_dump 17+ writes "SET transaction_timeout = 0", which
+    # PostgreSQL 16 does not know). Hosted runner images change Ubuntu, and
+    # with it the preinstalled PostgreSQL client, so the server image is picked
+    # at run time to match the runner's pg_dump instead of being hard-coded.
     env:
       PG_ADMIN_URL: postgres://postgres:ci-postgres-password@127.0.0.1:5432/postgres
     steps:
@@ -79,31 +73,35 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Pin a PostgreSQL 16 client that matches the server
+      - name: Remove checked-out evidence files
+        # Only evidence produced by this run may be recorded: a checked-out
+        # local result must never be committed as if CI had produced it.
+        run: rm -f evidence/infra-pg.txt evidence/infra-backup.txt evidence/infra-pg-setup.txt
+      - name: Start PostgreSQL matching the runner's pg_dump
         run: |
-          # The service container is postgres:16. pg_dump refuses a newer server,
-          # and a newer pg_dump emits settings a 16 server rejects (pg_dump 17+
-          # writes "SET transaction_timeout = 0"). Runners may ship a newer
-          # client, so require major 16 exactly and put its binaries first.
-          client_major() {
-            "$1" --version 2>/dev/null | sed -n 's/.* \([0-9][0-9]*\)\..*/\1/p' | head -n 1
-          }
-          if [ "$(client_major pg_dump)" != "16" ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq postgresql-client-16
-          fi
-          PG16_BIN=$(dirname "$(ls /usr/lib/postgresql/16/bin/pg_dump 2>/dev/null | head -n 1)" 2>/dev/null || true)
-          if [ -n "$PG16_BIN" ] && [ -x "$PG16_BIN/pg_dump" ]; then
-            echo "$PG16_BIN" >> "$GITHUB_PATH"
-            export PATH="$PG16_BIN:$PATH"
-          fi
-          pg_dump --version
-          pg_restore --version
-          major=$(client_major pg_dump)
-          if [ "$major" != "16" ]; then
-            echo "need a PostgreSQL 16 pg_dump (matches the postgres:16 server); found major '${major:-none}' on PATH" >&2
+          exec > >(tee evidence/infra-pg-setup.txt) 2>&1
+          major=$(pg_dump --version 2>/dev/null | sed -n 's/.* \([0-9][0-9]*\)\..*/\1/p' | head -n 1)
+          echo "runner pg_dump major: ${major:-none}"
+          pg_dump --version || true
+          pg_restore --version || true
+          if [ -z "$major" ] || [ "$major" -lt 16 ]; then
+            echo "ERROR: no PostgreSQL client >= 16 on this runner"
             exit 1
           fi
+          docker run -d --name aeg-postgres \
+            -e POSTGRES_PASSWORD=ci-postgres-password \
+            -p 5432:5432 "postgres:${major}"
+          ready=0
+          for i in $(seq 1 45); do
+            if docker exec aeg-postgres pg_isready -h 127.0.0.1 -p 5432 -U postgres >/dev/null 2>&1; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then
+            echo "ERROR: postgres:${major} did not become ready"
+            docker logs aeg-postgres || true
+            exit 1
+          fi
+          docker exec aeg-postgres psql -U postgres -Atc 'SHOW server_version'
       - run: node scripts/validate-infra.ts pg
       - name: Backup and restore drill
         run: node scripts/pg-backup-drill.ts
@@ -126,6 +124,7 @@ jobs:
           path: |
             evidence/infra-pg.txt
             evidence/infra-backup.txt
+            evidence/infra-pg-setup.txt
           if-no-files-found: warn
           retention-days: 30
       # Job logs need authentication, and artifacts need a token to download.
@@ -135,13 +134,14 @@ jobs:
       - name: Record evidence in the repository
         # Failures are recorded as well: job logs need authentication, so a
         # failing drill is only diagnosable in public if its evidence lands
-        # in-tree like a passing one.
+        # in-tree like a passing one. The source files were deleted after
+        # checkout, so a missing file means the step did not produce one.
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
         run: |
           normalize() {
             {
               echo "$3"
-              echo "runner: ubuntu-latest, image: postgres:16, node: $(node --version)"
+              echo "runner: ubuntu-latest, server: postgres matching the runner pg_dump, node: $(node --version)"
               echo
               if [ -f "$1" ]; then tail -n +6 "$1"; else echo "NO EVIDENCE FILE: $1 was not written"; fi
             } > "$2"
@@ -150,17 +150,28 @@ jobs:
             "AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)"
           normalize evidence/infra-backup.txt evidence/infra-backup-ci.txt \
             "AI Enforcement Gateway infrastructure validation - backup/restore (GitHub Actions)"
+          if [ -f evidence/infra-pg-setup.txt ]; then
+            cp evidence/infra-pg-setup.txt evidence/infra-pg-setup-ci.txt
+          else
+            echo 'NO SETUP LOG: the PostgreSQL setup step did not run or wrote nothing' > evidence/infra-pg-setup-ci.txt
+          fi
           status="passed"
-          if grep -q '^FAIL' evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt; then status="failed"; fi
+          if grep -qE '^(FAIL|ERROR|NO EVIDENCE FILE|NO SETUP LOG)' \
+            evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt evidence/infra-pg-setup-ci.txt; then
+            status="failed"
+          fi
           git config user.name "aeg-ci"
           git config user.email "aeg-ci@users.noreply.github.com"
-          git add evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt
+          git add evidence/infra-pg-ci.txt evidence/infra-backup-ci.txt evidence/infra-pg-setup-ci.txt
           if git diff --cached --quiet; then
             echo "evidence unchanged"
             exit 0
           fi
           git commit -m "Record PostgreSQL and backup/restore evidence (${status}) from CI run ${GITHUB_RUN_ID} (${GITHUB_SHA:0:7}) [skip ci]"
           git push
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker rm -f aeg-postgres || true
 
   # Sidecars that need no external account: secrets broker, HTTP signer, audit
   # receiver and the mTLS listener are all exercised locally.

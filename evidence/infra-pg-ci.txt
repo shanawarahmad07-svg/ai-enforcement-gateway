@@ -1,6 +1,16 @@
 AI Enforcement Gateway infrastructure validation - pg (GitHub Actions)
 runner: ubuntu-latest, image: postgres:16, node: v24.22.3
 
-SKIP  pg          PG_ADMIN_URL is not set (start infra/docker-compose.infra.yml postgres and export it)
+PASS  adapter talks to a real server                              PostgreSQL 16.16
+PASS  every migration is applied through the pg adapter           6/6 files
+PASS  a second startup verifies checksums instead of re-applying  no re-apply, no checksum drift
+PASS  application role is not a superuser and cannot bypass RLS   gateway_app superuser=off bypassrls=false
+PASS  RLS is enabled and forced on every tenant table             7 tables: agents, approval_requests, audit_chain_head, audit_events, operations, permission_records, supervised_tasks
+PASS  tenant policies exist                                       7 policies
+PASS  unpinned context is permissive by design                    both rows visible
+PASS  a pinned tenant sees only its own rows                      agent_rls_a
+PASS  cross-tenant update affects zero rows                       0 rows
+PASS  cross-tenant delete affects zero rows                       0 rows
+PASS  the other tenant row survived                               row intact
 
-summary: 0 passed, 0 failed, 1 skipped
+summary: 11 passed, 0 failed, 0 skipped
