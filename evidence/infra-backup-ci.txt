@@ -1,4 +1,17 @@
 AI Enforcement Gateway infrastructure validation - backup/restore (GitHub Actions)
 runner: ubuntu-latest, server: postgres matching the runner pg_dump, node: v24.22.3
 
-NO EVIDENCE FILE: evidence/infra-backup.txt was not written
+pg_dump: pg_dump (PostgreSQL) 18.7 (Ubuntu 18.7-1.pgdg26.04+5)
+pg_restore: pg_restore (PostgreSQL) 18.7 (Ubuntu 18.7-1.pgdg26.04+5)
+server: PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5)
+
+PASS  migrations applied to the source database                  6 files
+PASS  pg_dump produced a custom-format archive                   38786 bytes
+PASS  pg_restore completed into a second empty database          aeg_drill_dst_8b4dfa
+PASS  restored migration checksums match the source              6 files
+PASS  the seeded row survived the round trip                     count=3
+PASS  row-level security is still enabled and forced after restore 7 tables
+PASS  restored policy count matches the source                   7 policies
+PASS  restored table count matches the source                    16 tables
+
+summary: 8 passed, 0 failed
