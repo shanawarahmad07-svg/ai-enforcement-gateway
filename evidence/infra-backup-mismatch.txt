@@ -1,0 +1,29 @@
+﻿AI Enforcement Gateway infrastructure validation - backup/restore version mismatch (local)
+generated: 2026-12-16
+host: DESKTOP-UN2OR91, Windows, PostgreSQL 16.4 server from the EnterpriseDB 16.4 Windows binaries
+
+Two runs against the same PostgreSQL 16.4 server. The first reproduces the CI failure: pg_dump/pg_restore 17 emit "SET transaction_timeout = 0", which a 16 server rejects. The second uses the matching 16.4 client and passes.
+
+=== pg_dump 17.2 against PostgreSQL 16.4 server (exit 1) ===
+pg_dump: pg_dump (PostgreSQL) 17.2
+pg_restore: pg_restore (PostgreSQL) 17.2
+server: PostgreSQL 16.4
+PASS  migrations applied to the source database                  6 files
+PASS  pg_dump produced a custom-format archive                   38752 bytes
+FAIL  the drill completed without an exception                   Error: Command failed: pg_restore --no-owner --no-privileges --exit-on-error --dbname postgres://postgres:drill-password@127.0.0.1:55433/aeg_drill_dst_3ece60 C:\Users\Ascc\AppData\Local\Temp\aeg-backup-VfyNB3\dump.pgc pg_restore: error: could not execute query: ERROR: unrecognized configuration parameter "transaction_timeout" Command was: SET transaction_timeout = 0;
+summary: 2 passed, 1 failed
+
+=== pg_dump 16.4 against PostgreSQL 16.4 server (exit 0) ===
+pg_dump: pg_dump (PostgreSQL) 16.4
+pg_restore: pg_restore (PostgreSQL) 16.4
+server: PostgreSQL 16.4
+PASS  migrations applied to the source database                  6 files
+PASS  pg_dump produced a custom-format archive                   38305 bytes
+PASS  pg_restore completed into a second empty database          aeg_drill_dst_79336c
+PASS  restored migration checksums match the source              6 files
+PASS  the seeded row survived the round trip                     count=3
+PASS  row-level security is still enabled and forced after restore 7 tables
+PASS  restored policy count matches the source                   7 policies
+PASS  restored table count matches the source                    16 tables
+summary: 8 passed, 0 failed
+server stopped
