@@ -239,7 +239,12 @@ async function runPg(): Promise<void> {
     await waitForPostgres(adminPool, 'postgres');
     const versionRow = await adminPool.query<{ version: string }>('SELECT version() AS version');
     const version = versionRow.rows[0]?.version ?? '';
-    expect('adapter talks to a real server', version.includes('PostgreSQL 16'), version.split(' ').slice(0, 2).join(' '));
+    const serverMajor = Number(/PostgreSQL (\d+)/.exec(version)?.[1] ?? 0);
+    expect(
+      'adapter talks to a real server',
+      serverMajor >= 16,
+      `${version.split(' ').slice(0, 2).join(' ')} (major ${serverMajor}, requires >= 16)`,
+    );
 
     const quote = async (value: string): Promise<string> => {
       const row = await adminPool.query<{ q: string }>('SELECT quote_literal($1) AS q', [value]);
