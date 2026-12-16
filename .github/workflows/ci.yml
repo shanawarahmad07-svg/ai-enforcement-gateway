@@ -29,7 +29,7 @@ jobs:
       - run: npm test
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: evidence-ubuntu
           path: evidence/
@@ -118,7 +118,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: evidence-infra-pg
           path: |
@@ -196,7 +196,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: evidence-infra-local
           path: evidence/infra-*.txt
@@ -217,7 +217,7 @@ jobs:
       - run: node scripts/fuzz-parsers.ts 5000 "$GITHUB_RUN_ID"
       - name: Upload a failing corpus
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-failure
           path: evidence/fuzz-failure.json
