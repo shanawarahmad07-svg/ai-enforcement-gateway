@@ -179,7 +179,10 @@ async function main(): Promise<number> {
 
     await restored.close();
   } catch (error) {
-    check(false, 'the drill completed without an exception', String(error).slice(0, 200));
+    // pg_dump/pg_restore put the actual database error on stderr; keep it.
+    const stderr = (error as { stderr?: unknown }).stderr;
+    const detail = typeof stderr === 'string' && stderr.trim().length > 0 ? stderr : String(error);
+    check(false, 'the drill completed without an exception', detail.replace(/\s+/g, ' ').trim().slice(0, 500));
   } finally {
     rmSync(workdir, { recursive: true, force: true });
     for (const name of [source, target]) {
