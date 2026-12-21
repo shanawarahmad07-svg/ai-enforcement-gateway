@@ -31,8 +31,8 @@
     "bootstrap:remove": "node scripts/remove-bootstrap.ts"
   },
   "dependencies": {
-    "@cedar-policy/cedar-wasm": "4.15.0",
-    "@electric-sql/pglite": "^0.3.0",
+    "@cedar-policy/cedar-wasm": "4.16.0",
+    "@electric-sql/pglite": "^0.6.3",
     "pg": "^8.13.0"
   },
   "devDependencies": {
